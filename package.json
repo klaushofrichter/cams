@@ -34,14 +34,14 @@
     "zod": "4.6.7"
   },
   "devDependencies": {
-    "@axe-core/playwright": "^4.14.0",
+    "@axe-core/playwright": "^4.14.1",
     "@playwright/test": "^1.65.1",
     "@resvg/resvg-js": "^2.6.2",
-    "@sveltejs/vite-plugin-svelte": "^7.3.1",
+    "@sveltejs/vite-plugin-svelte": "^7.3.2",
     "@types/cookie-parser": "^1.4.10",
     "@types/express": "^5.0.6",
     "@types/jsonwebtoken": "^9.0.10",
-    "@types/node": "^26.6.6",
+    "@types/node": "^26.6.11",
     "@types/pngjs": "^6.0.5",
     "@types/supertest": "^7.2.1",
     "@types/ws": "^8.18.2",
@@ -52,11 +52,11 @@
     "mpegts.js": "^1.8.2",
     "pngjs": "^7.0.0",
     "supertest": "^7.3.2",
-    "svelte": "^5.58.1",
+    "svelte": "^5.59.2",
     "tsx": "^4.23.15",
     "typescript": "^7.0.2",
-    "vite": "^8.3.8",
-    "vitest": "^5.1.1",
+    "vite": "^8.4.0",
+    "vitest": "^5.1.2",
     "ws": "^8.23.0"
   }
 }
