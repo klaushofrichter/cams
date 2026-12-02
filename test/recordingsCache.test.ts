@@ -1,6 +1,6 @@
 import { setTimeout as sleep } from 'timers/promises';
 import { afterAll, describe, expect, it, vi } from 'vitest';
-import { mkdtempSync, readdirSync, rmSync, statSync, writeFileSync } from 'fs';
+import { mkdtempSync, readdirSync, rmSync, statSync, utimesSync, writeFileSync } from 'fs';
 import { join } from 'path';
 import { tmpdir } from 'os';
 import { DiskCache } from '../server/recordings/cache';
@@ -121,6 +121,7 @@ describe('DiskCache: no directory scan while under the cap', () => {
   it('stats only the new file per fill under the cap, and scans once it is over', async () => {
     const d = dir();
     writeFileSync(join(d, 'old'), Buffer.alloc(100, 1)); // from an earlier run: counted at start
+    utimesSync(join(d, 'old'), new Date(Date.now() - 60_000), new Date(Date.now() - 60_000)); // clearly the oldest, whatever the clock's resolution
     const cache = new DiskCache(d, 350);
     await cache.fill('a', bytes(100));
     const fsp = (await import('fs')).promises;
