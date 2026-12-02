@@ -9,7 +9,7 @@ import { proxyActive } from '../cameraRegistry';
 import { requireClient } from '../reolink/clients';
 import { logger } from '../logger';
 import { CameraError } from '../reolink/client';
-import { clipDate, clipIdOf, clipTimes, CLIP_ID, parseClipName, ParsedClip, TimeInfo, Trigger } from './clipNames';
+import { clipDate, clipIdOf, clipTimes, CLIP_ID, baseName, parseClipName, ParsedClip, TimeInfo, Trigger } from './clipNames';
 import { DiskCache } from './cache';
 import { PriorityGate } from './priorityGate';
 import { makeThumbnail } from './thumbnail';
@@ -162,12 +162,6 @@ function clipSpanEnd(p: ParsedClip): number {
   const secs = (t: string) => Number(t.slice(0, 2)) * 3600 + Number(t.slice(2, 4)) * 60 + Number(t.slice(4, 6));
   const end = secs(p.end);
   return end < secs(p.start) ? end + 86400 : end;
-}
-
-// A file name without its folder: the proxy's id for a camera path. A day
-// list holds either form (bare from the proxy, a path from the camera's Search).
-function baseName(name: string): string {
-  return name.slice(name.lastIndexOf('/') + 1);
 }
 
 type DayFile = { name: string; size: number };
@@ -393,16 +387,7 @@ export class RecordingsService {
         reject(signal.reason);
       };
       signal.addEventListener('abort', onAbort, { once: true });
-      entry.work.then(
-        (v) => {
-          signal.removeEventListener('abort', onAbort);
-          resolve(v);
-        },
-        (e) => {
-          signal.removeEventListener('abort', onAbort);
-          reject(e);
-        },
-      );
+      entry.work.finally(() => signal.removeEventListener('abort', onAbort)).then(resolve, reject);
     });
   }
 
@@ -598,8 +583,7 @@ export class RecordingsService {
     const { sub } = await this.names(cameraId, clipId);
     if (!sub) throw new RecordingError('unknown_clip', 'clip has no sub stream');
     const key = this.key(cameraId, clipId, 'mp4');
-    this.cache.pin(key);
-    try {
+    return this.cache.withPinned(key, async () => {
       if (priority === 'high') {
         this.gate(cameraId).promote(key);
         this.proxyThumbGate(cameraId).promote(key);
@@ -650,9 +634,7 @@ export class RecordingsService {
         );
       });
       return await use(path);
-    } finally {
-      this.cache.unpin(key);
-    }
+    });
   }
 
   // The proxy's still for a card into `tmp`, and which rule found it:
@@ -778,22 +760,14 @@ export class RecordingsService {
     if (span && hasDetection(span.triggers)) {
       const planned = version?.replace(/-r\d+$/, '');
       const detKey = this.key(cameraId, clipId, planned ? `det-${planned}.jpg` : 'det.jpg');
-      this.cache.pin(detKey);
-      try {
+      const fromDet = await this.cache.withPinned(detKey, async () => {
         const path = await this.detectionThumbnail(cameraId, clipId, detKey, planned ?? '');
-        if (path) return await use(path);
-      } finally {
-        this.cache.unpin(detKey);
-      }
+        return path ? { value: await use(path) } : null;
+      });
+      if (fromDet) return fromDet.value;
     }
     const jpgKey = this.key(cameraId, clipId, 'jpg');
-    this.cache.pin(jpgKey);
-    try {
-      const path = await this.thumbnail(cameraId, clipId);
-      return await use(path);
-    } finally {
-      this.cache.unpin(jpgKey);
-    }
+    return this.cache.withPinned(jpgKey, async () => use(await this.thumbnail(cameraId, clipId)));
   }
 
 

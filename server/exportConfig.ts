@@ -4,6 +4,7 @@
 // cams-admin's CamsExport (server/import/export-format.ts there).
 import { createHash } from 'crypto';
 import { readFileSync } from 'fs';
+import { isObj as obj } from './isObj';
 import { loadCameras } from './cameraRegistry';
 import { proxyStateFile } from './proxyState';
 import { tlsStateFile } from './tls/store';
@@ -25,7 +26,6 @@ const readJson = (f: string | undefined): unknown => {
     return null;
   }
 };
-const obj = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
 // Either layout (server/stateLayout.ts): the old one's data, or every account's.
 const entries = (v: unknown): Record<string, unknown>[] => {
   if (!obj(v)) return [];

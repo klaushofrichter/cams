@@ -1,4 +1,5 @@
 import type { ProxyCameraEntry } from './cameraList';
+import { isObj as isObject } from '../isObj';
 
 // What a camera can do, as its cam-proxy reports it in GET /api/cameras
 // (cam-proxy spec 2026-10-30-ptz-capabilities-design §4). Only what cams
@@ -31,7 +32,6 @@ function liveOf(v: unknown): LiveStreamName[] {
   return known.includes('ext') ? ['main', 'ext', 'sub'] : ['main', 'sub'];
 }
 
-const isObject = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
 
 // null while the proxy doesn't know (the camera was never read) or says
 // nothing usable. `ptz` counts only when the proxy lists the `ptz` feature

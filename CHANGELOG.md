@@ -8,3 +8,5 @@ published as [GitHub releases](https://github.com/klaushofrichter/cams/releases)
 
 ## [Unreleased]
 
+- Internal cleanup: one shared object guard, one pin helper for the recordings cache (no behaviour change).
+
