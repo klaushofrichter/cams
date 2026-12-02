@@ -92,3 +92,37 @@ describe('the camera path cache', () => {
     expect(searched.at(-1)).toBe(day(1));
   });
 });
+
+// A proxy message that the recordings changed drops the day list; a list
+// already being fetched started before the change, so it must not be cached
+// and new requests must not join it.
+describe('invalidateAround during a day fetch', () => {
+  it('does not cache the stale list and lets the next request fetch again', async () => {
+    const svc = new RecordingsService({} as DiskCache) as unknown as {
+      client: () => unknown;
+      events(c: string, date: string): Promise<unknown[]>;
+      invalidateAround(c: string, ts: number): Promise<void>;
+    };
+    const releases: (() => void)[] = [];
+    let searches = 0;
+    svc.client = () => ({
+      timeInfo: async () => ({ stdOffsetMinutes: 0, dstOffsetMinutes: 0 }),
+      searchDay: () => {
+        searches++;
+        return new Promise<unknown[]>((resolve) => releases.push(() => resolve([])));
+      },
+    });
+    const date = new Date().toISOString().slice(0, 10);
+    const first = svc.events('cam1', date);
+    await new Promise((r) => setTimeout(r, 20)); // both streams are being searched
+    expect(searches).toBe(2);
+    await svc.invalidateAround('cam1', Date.now());
+    const second = svc.events('cam1', date);
+    await new Promise((r) => setTimeout(r, 20));
+    expect(searches).toBe(4); // did not join the old fetch
+    releases.splice(0).forEach((r) => r());
+    await Promise.all([first, second]);
+    await svc.events('cam1', date); // the old answer is not cached: served by the second
+    expect(searches).toBe(4);
+  });
+});

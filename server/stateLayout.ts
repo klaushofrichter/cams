@@ -6,12 +6,12 @@
 // account's entry by id or else by name, so a rollback keeps what users
 // changed in cams-admin mode.
 import { promises as fs } from 'fs';
+import { isObj as isObject } from './isObj';
 import { fileAccount, fleetAccount, type AccountRef } from './fleet';
 
 export interface AccountLayout<T> { v: 2; accounts: Record<string, { name: string; data: T }> }
 export type Loaded<T> = { layout: 'old'; data: T } | { layout: 'accounts'; file: AccountLayout<T> };
 
-const isObject = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
 
 // A parsed file in the account layout (v: 2 and an accounts object whose
 // entries have a name and a data value), or null when it isn't one.

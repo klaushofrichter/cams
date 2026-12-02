@@ -10,6 +10,7 @@ import { FROM_PROXY, ID_PATTERN, parseCameras, validCameraAddress } from './came
 import { fingerprintList } from './tls/fingerprint';
 import { pinTransportOk } from './tls/loopback';
 import { fetchPinnedCa, fetchWith, siteCaDispatcher, SiteCaError } from './tls/siteCa';
+import { isObj } from './isObj';
 import { readCapped } from './httpBody';
 
 export type Secret = string | { env: string } | { file: string };
@@ -38,7 +39,6 @@ export interface ImportProxy {
 const fail = (path: string, what: string): never => {
   throw new ImportError(`${path}: ${what}`);
 };
-const isObj = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
 const text = (v: unknown, path: string, optional = false): string | undefined => {
   if (v === undefined && optional) return undefined;
   if (typeof v !== 'string' || !v.length) fail(path, 'must be a non-empty string');

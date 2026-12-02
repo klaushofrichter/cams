@@ -5,7 +5,7 @@ import type { FileCameraConfig } from '../cameraRegistry';
 // What the client needs of a camera (the id only for log lines).
 type ClientCamera = Omit<FileCameraConfig, 'id'> & { id: string };
 import { logger } from '../logger';
-import { TimeInfo, timeInfoFromGetTime } from '../recordings/clipNames';
+import { baseName, TimeInfo, timeInfoFromGetTime } from '../recordings/clipNames';
 import { connectPinned, connectVerified } from '../tls/leafPin';
 import { type CameraTarget, type CameraTrust, openRequest, readBody, requestWasWritten, ResponseTooLargeError, splitHost, TimeoutError, trustOf } from './http';
 import { Semaphore } from './semaphore';
@@ -496,7 +496,7 @@ export class ReolinkClient {
     // (%2F) makes the camera drop the connection without a response. Names
     // come from the camera's own Search, but only safe characters pass here.
     if (!SAFE_RECORDING_NAME.test(name)) throw new CameraError('camera_error', 'unexpected recording name');
-    const base = name.slice(name.lastIndexOf('/') + 1);
+    const base = baseName(name);
     return this.getWithToken(
       (t) => `/cgi-bin/api.cgi?cmd=Download&source=${name}&output=${base}&token=${t}`,
       /^video\/mp4/,

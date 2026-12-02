@@ -73,6 +73,16 @@ export class DiskCache {
     this.pins.set(key, (this.pins.get(key) ?? 0) + 1);
   }
 
+  // Runs `fn` with `key` pinned, so evict() can't remove the file meanwhile.
+  async withPinned<T>(key: string, fn: () => Promise<T>): Promise<T> {
+    this.pin(key);
+    try {
+      return await fn();
+    } finally {
+      this.unpin(key);
+    }
+  }
+
   unpin(key: string): void {
     const n = (this.pins.get(key) ?? 1) - 1;
     if (n <= 0) this.pins.delete(key);
