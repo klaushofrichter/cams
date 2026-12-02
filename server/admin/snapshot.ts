@@ -4,6 +4,7 @@
 // group checks); an account that fails keeps its last good part (R4-16).
 import { parseCameras, type FileCameraConfig } from '../cameraRegistry';
 import { ACCOUNT_ID_RE, CAMS_ID_RE, type AccountRef, type FleetUser } from '../fleet';
+import { isObj as obj } from '../isObj';
 import { verifySigned } from './sign';
 import { VIEWER_TOKEN_FINGERPRINT_RE, VIEWER_TOKEN_ID_RE, type ViewerTokenGrant } from '../viewerTokens';
 
@@ -18,7 +19,6 @@ export interface SnapCamera {
 export interface SnapAccount { id: string; name: string; displayName: string; revision: number; users: FleetUser[]; proxies: SnapProxy[]; cameras: SnapCamera[]; viewerTokens?: ViewerTokenGrant[] }
 export interface Snapshot { v: 1; type: 'cams-config'; instance: { id: string; name: string; rotateBefore: number | null }; revision: string; generatedAt: number; accounts: SnapAccount[]; sig: string }
 
-const obj = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
 
 export function verifySnapshot(raw: unknown, serverKeys: string[], instanceId: string): { ok: true; snapshot: Snapshot } | { ok: false; reason: 'shape' | 'bad_signature' | 'wrong_instance' } {
   if (!obj(raw) || raw.v !== 1 || raw.type !== 'cams-config' || !obj(raw.instance) || typeof raw.instance.id !== 'string' || typeof raw.revision !== 'string'

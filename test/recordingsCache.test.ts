@@ -1,6 +1,6 @@
 import { setTimeout as sleep } from 'timers/promises';
 import { afterAll, describe, expect, it, vi } from 'vitest';
-import { mkdtempSync, readdirSync, rmSync, statSync, writeFileSync } from 'fs';
+import { mkdtempSync, readdirSync, rmSync, statSync, utimesSync, writeFileSync } from 'fs';
 import { join } from 'path';
 import { tmpdir } from 'os';
 import { DiskCache } from '../server/recordings/cache';
@@ -121,6 +121,7 @@ describe('DiskCache: no directory scan while under the cap', () => {
   it('stats only the new file per fill under the cap, and scans once it is over', async () => {
     const d = dir();
     writeFileSync(join(d, 'old'), Buffer.alloc(100, 1)); // from an earlier run: counted at start
+    utimesSync(join(d, 'old'), new Date(Date.now() - 60_000), new Date(Date.now() - 60_000)); // clearly the oldest, whatever the clock's resolution
     const cache = new DiskCache(d, 350);
     await cache.fill('a', bytes(100));
     const fsp = (await import('fs')).promises;
@@ -138,5 +139,18 @@ describe('DiskCache: no directory scan while under the cap', () => {
       stat.mockRestore();
       readdir.mockRestore();
     }
+  });
+
+  it('withPinned keeps the key pinned while fn runs and unpins after, also on error', async () => {
+    const cache = new DiskCache(dir(), 10);
+    await cache.fill('a.mp4', bytes(8));
+    await cache.withPinned('a.mp4', async () => {
+      await cache.fill('b.mp4', bytes(8)); // over the cap: only unpinned files may go
+      expect(await cache.has('a.mp4')).toBe(true);
+    });
+    await expect(cache.withPinned('a.mp4', async () => Promise.reject(new Error('boom')))).rejects.toThrow('boom');
+    await cache.fill('c.mp4', bytes(8));
+    expect(await cache.has('a.mp4')).toBe(false);
+    expect(await cache.withPinned('k.mp4', async () => 7)).toBe(7);
   });
 });

@@ -71,8 +71,14 @@ export function decodeTriggers(flagsHex: string): Trigger[] {
   return REVERSED_POSITIONS.filter(([, pos]) => ((value >> BigInt(bits - 1 - pos)) & 1n) === 1n).map(([t]) => t);
 }
 
+// A file name without its folder: the proxy's id for a camera path. A day
+// list holds either form (bare from the proxy, a path from the camera's Search).
+export function baseName(name: string): string {
+  return name.slice(name.lastIndexOf('/') + 1);
+}
+
 export function parseClipName(fullName: string): ParsedClip | null {
-  const base = fullName.slice(fullName.lastIndexOf('/') + 1);
+  const base = baseName(fullName);
   const m = NAME.exec(base);
   if (!m) return null;
   const [, stream, , dst, ymd, start, end, flags] = m;

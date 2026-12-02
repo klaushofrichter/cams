@@ -4,6 +4,7 @@
   import Modal from './Modal.svelte';
   import { dateTime, durationText, expiresText, formatBytes, getMetadata, moveNoteText, qualityText, type ArchiveItem, type ArchiveMetadata } from '../lib/archive';
   import { formatClock, pad2, TRIGGER_LABELS, type Trigger } from '../lib/recordings';
+  import { pct } from '../lib/vision';
   import { pinchZoom } from '../lib/pinchZoom';
   import { cameraById } from '../lib/stores';
 
@@ -48,7 +49,6 @@
   }
   const clock = (s: number) => `${Math.floor(s / 60)}:${pad2(Math.floor(s % 60))}`;
   const kind = (k: string) => TRIGGER_LABELS[k as Trigger] ?? k;
-  const pct = (s: number) => `${Math.round(s * 100)}%`;
   const sourceText = $derived.by(() => {
     const s = item.source;
     if (s.type === 'composition') return `Composed${s.anchor === 'at' ? ' around a second' : ''}: ${qualityText(String(s.size ?? item.quality))}, pre-roll ${s.preS ?? 0} s, post-roll ${s.postS ?? 0} s${s.badge ? ', still sections marked' : ''}`;

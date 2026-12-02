@@ -4,11 +4,12 @@ import { tmpdir } from 'os';
 import { join } from 'path';
 import { resolveCamera } from './cameraRegistry';
 import { fileAccount, type AccountRef } from './fleet';
+import { isObj } from './isObj';
 import { logger } from './logger';
 import { asAccountLayout, backupOnce, claimsAccountLayout, entryFor, isFileAccount, toAccounts, withEntry, type Loaded } from './stateLayout';
 
 type AllPrefs = Record<string, Partial<Preferences>>;
-const isPrefsMap = (v: unknown): v is AllPrefs => typeof v === 'object' && v !== null && !Array.isArray(v);
+const isPrefsMap = (v: unknown): v is AllPrefs => isObj(v);
 
 export interface Preferences {
   defaultCamera: string | null; // null: the last camera used (Klaus, 2026-09-28)
