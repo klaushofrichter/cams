@@ -164,6 +164,13 @@ function clipSpanEnd(p: ParsedClip): number {
   return end < secs(p.start) ? end + 86400 : end;
 }
 
+// A write to our own cache file failed (disk full, permissions): not a proxy failure.
+class LocalWriteError extends Error {
+  constructor(override readonly cause: Error) {
+    super(cause.message);
+  }
+}
+
 type DayFile = { name: string; size: number };
 
 // One day's events from its sub and main stream files (camera paths or bare
@@ -237,6 +244,8 @@ export class RecordingsService {
       if (record) this.proxyRecordingsFailed.set(cameraId, false);
       return value;
     } catch (err) {
+      // Our own disk failing is not the proxy's failure: no fall-back, no mark.
+      if (err instanceof LocalWriteError) throw err.cause;
       if (record && err instanceof RecordingError) this.proxyRecordingsFailed.set(cameraId, false); // the proxy answered
       if (!fallsBack(err, signal)) throw err;
       if (record) this.proxyRecordingsFailed.set(cameraId, true);
@@ -267,6 +276,11 @@ export class RecordingsService {
       const date = cameraToday(offset, t);
       this.dayCache.delete(`${cameraId}|${date}`);
       this.days_.delete(`${cameraId}|${date.slice(0, 7)}`);
+      // A list still being fetched started before the change: new requests
+      // must not join it, and its answer must not be cached.
+      const inflight = this.daysInflight.get(`${cameraId}|${date}`);
+      if (inflight) this.forget(`${cameraId}|${date}`, inflight);
+      for (const stream of ['sub', 'main']) this.cameraPaths.delete(`${cameraId}|${date}|${stream}`);
     }
   }
 
@@ -329,6 +343,7 @@ export class RecordingsService {
     const inflight = this.daysInflight.get(key);
     if (inflight) return this.waitFor(key, inflight, signal);
     const ctl = new AbortController();
+    let listed: DayList | undefined;
     const work = (async () => {
       // A camera with a cam-proxy: the proxy's list, sub then main, from the
       // camera-local `date`; the camera's own Search when the proxy can't answer.
@@ -342,11 +357,15 @@ export class RecordingsService {
       const client = proxied ? null : this.client(cameraId);
       const [sub, main] = proxied ?? (await Promise.all([client!.searchDay(date, 'sub'), client!.searchDay(date, 'main')]));
       const entry: DayEntry = { at: Date.now(), ...mergeDay(sub, main, date, time), doubtful: !proxied && proxyActive(cameraId) };
-      sweep(this.dayCache, PAST_TTL);
-      this.dayCache.set(key, entry);
+      // Not when invalidateAround dropped this fetch while it ran.
+      if (this.daysInflight.get(key) === listed) {
+        sweep(this.dayCache, PAST_TTL);
+        this.dayCache.set(key, entry);
+      }
       return entry;
     })();
     const entry: DayList = { work, ctl, waiters: 0 };
+    listed = entry;
     // Its failure reaches the viewers waiting on it; this keeps one that
     // nobody waits on any more from being an unhandled rejection.
     work.catch(() => undefined);
@@ -599,7 +618,12 @@ export class RecordingsService {
           this.viaProxy(cameraId, clipId, async () => {
             const { stream, size } = await openProxyRecording(cameraId, baseName(sub));
             const out = createWriteStream(tmp);
-            await pipeline(stream, out);
+            try {
+              await pipeline(stream, out);
+            } catch (e) {
+              // An fs error on our own temp file; a failing source stream has no such path.
+              throw (e as NodeJS.ErrnoException).path === tmp ? new LocalWriteError(e as Error) : e;
+            }
             // A body that ends cleanly but short is a failed transfer too.
             if (size !== null && out.bytesWritten !== size) throw new ProxyError('proxy_error', 'short recording');
             return true;

@@ -2,7 +2,7 @@ import { setTimeout as sleep } from 'timers/promises';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import request from 'supertest';
 import { execFileSync } from 'child_process';
-import { mkdtempSync, readFileSync, rmSync } from 'fs';
+import { chmodSync, mkdtempSync, readFileSync, rmSync } from 'fs';
 import { tmpdir } from 'os';
 import { join } from 'path';
 import { Readable } from 'stream';
@@ -233,6 +233,22 @@ describe('playback and thumbnails through cam-proxy’s recordings', () => {
     expect(Date.now() - t0).toBeLessThan(1500);
     expect((await slow).status).toBe(200);
   }, 20_000);
+
+  // A full or unwritable cache disk is our fault, not the proxy's: no fall-back
+  // to the FTP copy and no failure mark on the proxy's recordings.
+  it.skipIf(process.getuid?.() === 0)('does not fall back to FTP when the local cache file cannot be written', async () => {
+    const { ev } = await seeded();
+    ftpCopy(ev.start);
+    chmodSync(cacheDir, 0o500);
+    try {
+      const r = await video(ev.id);
+      expect(r.status).toBe(500);
+      expect(askedFtp()).toBe(false);
+      expect((await events()).downloads).toBe('proxy-recordings');
+    } finally {
+      chmodSync(cacheDir, 0o700);
+    }
+  });
 
   // Pre-flight ruling 3: a body shorter than its size is a failed transfer.
   it('falls back to the FTP copy when the proxy’s file ends short of its size', async () => {
