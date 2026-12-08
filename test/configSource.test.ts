@@ -362,10 +362,12 @@ describe('token registration retries', () => {
   it('tries the admin-token refusal again on its own back-off, with no new snapshot (#249)', async () => {
     await start();
     fake.tokenAnswer = { status: 409, body: { error: 'not_allowed_on_proxy' }, kind: 'admin' };
-    await startConfig({ ...RETRY, adminTokenRetryMs: [60] });
-    await expect.poll(() => configStatus().problems.map((p) => p.code)).toContain('admin_token_not_allowed');
+    // The refusal shows only until the retry succeeds: keep that window well above
+    // expect.poll's 50 ms interval, and allow a slow runner time to get there.
+    await startConfig({ ...RETRY, adminTokenRetryMs: [500] });
+    await expect.poll(() => configStatus().problems.map((p) => p.code), { timeout: 5000 }).toContain('admin_token_not_allowed');
     // The proxy allows admin tokens now (the fake answers normally): registered without a pull.
-    await expect.poll(() => fake.tokens.filter((t) => t.kind === 'admin').length, { timeout: 3000 }).toBe(2);
+    await expect.poll(() => fake.tokens.filter((t) => t.kind === 'admin').length, { timeout: 5000 }).toBe(2);
     // Refused at least once, then both proxies (a slow runner may fit in one more refused try).
     expect(fake.registered.filter((r) => r.kind === 'admin').length).toBeGreaterThanOrEqual(3);
     await expect.poll(() => configStatus().problems.map((p) => p.code)).not.toContain('admin_token_not_allowed');
