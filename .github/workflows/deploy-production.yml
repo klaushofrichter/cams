@@ -231,6 +231,6 @@ jobs:
           mv CHANGELOG.new CHANGELOG.md
           git config user.name "cams-deploy-bot"
           git config user.email "actions@users.noreply.github.com"
-          git commit -am "chore: clear Unreleased after v${VERSION}"
+          git commit -am "chore: clear Unreleased after v${VERSION} [skip ci]"
           git push || echo "::warning::could not clear [Unreleased] on main (it moved during the deploy); clear it by hand"
           rm -rf /tmp/cams-main
