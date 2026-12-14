@@ -35,19 +35,19 @@
   },
   "devDependencies": {
     "@axe-core/playwright": "^4.14.1",
-    "@playwright/test": "^1.65.2",
+    "@playwright/test": "^1.66.0",
     "@resvg/resvg-js": "^2.6.2",
     "@sveltejs/vite-plugin-svelte": "^7.3.3",
     "@types/cookie-parser": "^1.4.10",
     "@types/express": "^5.0.6",
     "@types/jsonwebtoken": "^9.0.10",
-    "@types/node": "^26.6.11",
+    "@types/node": "^26.6.12",
     "@types/pngjs": "^6.0.5",
     "@types/supertest": "^7.2.1",
     "@types/ws": "^8.18.2",
     "ajv": "^8.20.0",
     "cam-sim": "https://github.com/klaushofrichter/cam-sim/releases/download/v2026.10.20.1/cam-sim-v2026.10.20.1.tgz",
-    "jsdom": "^31.0.1",
+    "jsdom": "^31.2.0",
     "jsqr": "1.4.0",
     "mpegts.js": "^1.8.2",
     "pngjs": "^7.0.0",
@@ -55,8 +55,8 @@
     "svelte": "^5.60.2",
     "tsx": "^4.23.15",
     "typescript": "^7.0.2",
-    "vite": "^8.4.1",
+    "vite": "^8.4.2",
     "vitest": "^5.1.2",
-    "ws": "^8.23.1"
+    "ws": "^8.23.2"
   }
 }
