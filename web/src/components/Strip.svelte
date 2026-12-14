@@ -75,7 +75,11 @@
   let dragging = $state(false);
   function down(e: PointerEvent) {
     press = { x: e.clientX, at, moved: false };
-    (e.currentTarget as HTMLElement).setPointerCapture?.(e.pointerId);
+    try {
+      (e.currentTarget as HTMLElement).setPointerCapture?.(e.pointerId);
+    } catch {
+      // no active pointer (a synthetic event): the drag still works without capture
+    }
   }
   function move(e: PointerEvent) {
     const el = e.currentTarget as HTMLElement;
