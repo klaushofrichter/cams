@@ -654,7 +654,8 @@
     .highlights { padding-top: 72px; }
     .sash { transform: scale(0.42); }
     .inner { padding-right: 30px; gap: 8px; }
-    .by { white-space: nowrap; font-size: 10.5px; }
+    /* Small and over the hero grid (a 216,221,230 line measured 4.33:1): a little darker than --muted. */
+    .by { white-space: nowrap; font-size: 10.5px; color: color-mix(in srgb, var(--text) 30%, var(--muted)); }
     .signin-toggle { padding: 8px 12px; white-space: nowrap; }
     .feature { padding: 64px 0; }
     .showcase { padding-right: 48px; margin-bottom: 40px; }
