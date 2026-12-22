@@ -75,12 +75,15 @@ describe('the event stream re-checks the session', () => {
   it('ends at the next keep-alive once the session is no longer valid (here: it expired)', async () => {
     applyFleet(twoAccounts());
     vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval'] });
-    // A session that expires in a second (a normal one lasts 7 days).
-    const short = jwt.sign({ email: 'both@example.org', acc: BETA }, process.env.COOKIE_SECRET as string, { algorithm: 'HS256', expiresIn: 1 });
+    // A session that expires in a second or two (a normal one lasts 7 days). JWT counts whole
+    // seconds: `expiresIn: 1` signed late in a second was already expired at the first request
+    // (CI, 2026-12-22), so the expiry is a whole second at least 1.5 s ahead.
+    const exp = Math.ceil((Date.now() + 1500) / 1000);
+    const short = jwt.sign({ email: 'both@example.org', acc: BETA, exp }, process.env.COOKIE_SECRET as string, { algorithm: 'HS256' });
     const s = await openStream(`${SESSION_COOKIE}=${short}`);
     try {
       expect(s.status).toBe(200);
-      await new Promise((r) => setTimeout(r, 1100));
+      await new Promise((r) => setTimeout(r, exp * 1000 - Date.now() + 100));
       vi.advanceTimersByTime(30_000);
       vi.useRealTimers();
       expect(await within(s.ended, 1000)).toBe(true);
