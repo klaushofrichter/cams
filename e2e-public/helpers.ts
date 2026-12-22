@@ -223,6 +223,19 @@ export async function expectReadableText(page: Page, label: string, root: Locato
   expect(failures, `${label}: text below WCAG AA contrast on the real pixels`).toEqual([]);
 }
 
+/** Measurements of one run of text before it counts as a page that never settles. */
+const SETTLE_ATTEMPTS = 5;
+
+/** Two shots of a box show the same page: no pixel moved by 30 or more (the sum over R, G, B; a
+ *  glyph pixel differs by 60). Rasterising rotated or scaled boxes again moves a few by up to ~17. */
+function sameShot(p: PNG, q: PNG): boolean {
+  if (p.width !== q.width || p.height !== q.height) return false;
+  for (let i = 0; i + 3 < p.data.length; i += 4) {
+    if (Math.abs(p.data[i] - q.data[i]) + Math.abs(p.data[i + 1] - q.data[i + 1]) + Math.abs(p.data[i + 2] - q.data[i + 2]) >= 30) return false;
+  }
+  return true;
+}
+
 async function shot(page: Page, clip: { x: number; y: number; width: number; height: number }): Promise<PNG> {
   return PNG.sync.read(await page.screenshot({ clip, animations: 'disabled', caret: 'hide' }));
 }
@@ -269,20 +282,32 @@ async function measureLeaf(page: Page, leaf: Leaf): Promise<string | null> {
       }
     }, mode);
 
-  const withText = await shot(page, clip);
-  let behind: PNG;
+  // The shots compare pixels, so nothing else may change between them, or it counts as
+  // glyphs over the wrong background (#448: the byline's dotted underline was drawn
+  // differently from one shot to the next, the likely 4.33:1). A plain shot before
+  // and after shows a change; then measure again. A page that never settles fails.
+  let withText!: PNG;
+  let behind!: PNG;
   let paint: PNG | null = null;
-  try {
-    await hide('hide');
-    behind = await shot(page, clip);
-    if (!leaf.rgba) {
+  let settled = false;
+  for (let attempt = 0; attempt < SETTLE_ATTEMPTS && !settled; attempt++) {
+    if (attempt > 0) await page.waitForTimeout(250);
+    withText = await shot(page, clip);
+    paint = null;
+    try {
+      await hide('hide');
+      behind = await shot(page, clip);
+      if (!leaf.rgba) {
+        await hide('restore');
+        await hide('paint');
+        paint = await shot(page, clip);
+      }
+    } finally {
       await hide('restore');
-      await hide('paint');
-      paint = await shot(page, clip);
     }
-  } finally {
-    await hide('restore');
+    settled = sameShot(withText, await shot(page, clip));
   }
+  if (!settled) return `"${leaf.text}" (${leaf.size}px/${leaf.weight}): the page did not settle (${SETTLE_ATTEMPTS} attempts, the text's box kept changing)`;
   if (withText.width !== behind.width || withText.height !== behind.height) return null;
 
   const a = withText.data;
