@@ -322,9 +322,11 @@
   }
   .sash small { display: block; font-weight: 600; font-size: 9.5px; letter-spacing: 0.14em; }
 
-  /* Header: transparent at the top, frosted once the page scrolls. */
+  /* Header: transparent at the top, frosted once the page scrolls. 94% keeps the
+     muted byline at AA (4.86:1 light) over anything that scrolls under it, even
+     black; 82% let the teal button bring it to 4.33:1 (#453). */
   .nav { position: sticky; top: 0; z-index: 30; border-bottom: 1px solid transparent; transition: background-color 0.3s, border-color 0.3s, backdrop-filter 0.3s; }
-  .nav.scrolled { background: color-mix(in srgb, var(--bg) 82%, transparent); backdrop-filter: blur(14px); border-bottom-color: var(--border); }
+  .nav.scrolled { background: color-mix(in srgb, var(--bg) 94%, transparent); backdrop-filter: blur(14px); border-bottom-color: var(--border); }
   .inner { position: relative; display: flex; align-items: center; gap: 12px; width: min(1180px, calc(100% - 48px)); margin: 0 auto; padding: 14px 0;
     /* Room for the demo sash at the right end, as on the games site. */
     padding-right: clamp(0px, calc(150px - (100vw - 1180px) / 2), 126px); }

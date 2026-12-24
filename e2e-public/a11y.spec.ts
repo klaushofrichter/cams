@@ -39,6 +39,26 @@ for (const theme of ['dark', 'light'] as const) {
       await audit(page);
       await expectReadableText(page, `sign-in menu (${theme})`, page.locator('#signin-panel'));
     });
+
+    // The frosted header shows what scrolls under it; the byline must stay readable over
+    // the worst of it (#453: the teal button under it gave 4.33:1, only when the scroll
+    // position happened to put it there). The worst case is a solid block of the
+    // opposite end of the scale right under the header.
+    test(`@live the start page's header stays readable over anything that scrolls under it (${theme})`, async ({ page }) => {
+      await useTheme(page, theme);
+      await page.goto('/');
+      await page.evaluate(() => window.scrollTo({ top: 2000, behavior: 'instant' }));
+      await expect(page.locator('header.nav')).toHaveClass(/scrolled/);
+      await page.evaluate((worst) => {
+        const h = document.querySelector('header.nav')!.getBoundingClientRect();
+        const block = document.createElement('div');
+        block.setAttribute('aria-hidden', 'true');
+        block.style.cssText = `position:fixed;left:0;top:0;width:100vw;height:${Math.ceil(h.bottom)}px;background:${worst};z-index:29;pointer-events:none`;
+        document.body.append(block);
+      }, theme === 'light' ? '#000' : '#fff');
+      await expectReadableText(page, `header over the worst content (${theme})`, page.locator('header.nav'));
+      await expect(page.locator('header.nav')).toHaveClass(/scrolled/);
+    });
   });
 }
 
