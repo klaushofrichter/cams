@@ -8,3 +8,5 @@ published as [GitHub releases](https://github.com/klaushofrichter/cams/releases)
 
 ## [Unreleased]
 
+
+- Start page: the header behind the "by Skylar Technology LLC" line is less see-through once you scroll, so the line stays readable (WCAG AA) whatever passes under it.
