@@ -39,7 +39,7 @@ const DATE = '2026-10-03';
 const START = new Date(`${DATE}T21:21:56`).getTime();
 const AT = START + 11_000;
 const card = (analysis: unknown, thumb: string) => ({
-  id: '20261003-212156-212227', start: new Date(START).toISOString(), end: new Date(START + 31_000).toISOString(), durationSec: 31, triggers: ['pet'], sizeSub: 1, sizeMain: 1, analysis, thumb,
+  id: '20261003-212156', start: new Date(START).toISOString(), end: new Date(START + 31_000).toISOString(), durationSec: 31, triggers: ['pet'], sizeSub: 1, sizeMain: 1, analysis, thumb,
 });
 const notConfirmed = { best: {}, notConfirmed: ['pet'], stills: [{ eventId: 7, kind: 'pet', stillTs: START + 2000, summary: [] }] };
 const confirmed = { best: { pet: { score: 0.63, subtype: 'dog' } }, notConfirmed: [], stills: [...notConfirmed.stills, { eventId: 0, kind: 'check', checkId: 12, stillTs: AT, summary: [{ category: 'pet', subtype: 'dog', score: 0.63, box: { x0: 0, y0: 0, x1: 1, y1: 1 } }] }] };

@@ -67,14 +67,14 @@ describe('runs', () => {
     expect(previewRuns([m(60_000, p), m(120_000, Array(60).fill(true))])).toEqual([{ start: 60_000, end: 90_000 }, { start: 120_000, end: 180_000 }]);
   });
   it('builds clip runs, leaving out failed clips', () => {
-    const c = clip('20260927-120000-120030', '12:00:00', '12:00:30');
+    const c = clip('20260927-120000', '12:00:00', '12:00:30');
     expect(clipRuns([c])).toEqual([{ start: at('12:00:00'), end: at('12:00:30'), clip: c }]);
     expect(clipRuns([c], new Set([c.id]))).toEqual([]);
   });
 });
 
 describe('sourceAt / nextChange', () => {
-  const c = clip('20260927-120000-120030', '12:00:00', '12:00:30');
+  const c = clip('20260927-120000', '12:00:00', '12:00:30');
   const cov: Coverage = {
     clips: clipRuns([c]),
     stills: [{ start: at('11:59:00'), end: at('12:05:00') }],
@@ -146,7 +146,8 @@ describe('window and spans', () => {
 
 describe('ids and days', () => {
   it('reads a clip id as local time', () => {
-    expect(clipStartFromId('20260927-120505-120530')).toBe(at('12:05:05'));
+    expect(clipStartFromId('20260927-120505')).toBe(at('12:05:05'));
+    expect(clipStartFromId('20260927-120505-120530')).toBe(at('12:05:05')); // the form before 2026-12
     expect(clipStartFromId('nonsense')).toBeNull();
   });
   it('lists the local days a span touches, DST-safe', () => {

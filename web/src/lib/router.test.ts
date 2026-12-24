@@ -23,7 +23,7 @@ describe('parseRoute', () => {
     expect(parseRoute('/app/video', '?cam=porch')).toMatchObject({ panel: 'live', legacy: false });
     expect(parseRoute('/app/video', '?cam=porch&date=2026-10-01')).toMatchObject({ panel: 'history', legacy: false });
     expect(parseRoute('/app/video', '?cam=porch&at=5000')).toMatchObject({ panel: 'history' });
-    expect(parseRoute('/app/video', '?clip=20261001-101010-101030&t=3')).toMatchObject({ panel: 'history' });
+    expect(parseRoute('/app/video', '?clip=20261001-101010&t=3')).toMatchObject({ panel: 'history' });
   });
 
   it('keeps the old URLs working: /app/live is live, /app/recordings a recording', () => {

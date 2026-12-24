@@ -32,7 +32,7 @@ test('an old History link lands on /app/video at the asked day and time, as a re
   await expect(page).not.toHaveURL(/panel=/);
   await expect(badge(page)).toHaveAttribute('data-mode', 'rec');
   await expect(badge(page)).toHaveText(/^REC \d{2}:\d{2}:\d{2}( [AP]M)? · SD$/); // a clip: the sub stream
-  await expect(page.locator('[data-testid="event-card"][aria-current="true"]')).toHaveAttribute('data-clip-id', /-120505-120530$/);
+  await expect(page.locator('[data-testid="event-card"][aria-current="true"]')).toHaveAttribute('data-clip-id', /-120505$/);
   await expect(page.getByTestId('page-title')).toHaveText('Video');
 });
 
@@ -124,7 +124,7 @@ test('the snapshot saves a JPEG in both modes, named live, rec or still', async 
   // A recording's frame: the clip's own picture, at the moment shown. Its
   // hour may be collapsed, more than 6 h from now (issue #213).
   await expandAllHours(page);
-  await page.locator('[data-testid="event-card"][data-clip-id*="-120505-"]').click();
+  await page.locator('[data-testid="event-card"][data-clip-id$="-120505"]').click();
   const video = page.getByTestId('clip-video');
   await expect.poll(() => video.evaluate((v: HTMLVideoElement) => v.readyState >= 2 && v.currentTime > 0.5), { timeout: 15_000 }).toBe(true);
   await page.getByTestId('play-toggle').click();

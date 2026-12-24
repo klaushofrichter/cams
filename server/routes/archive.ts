@@ -8,7 +8,7 @@ import { currentUser } from '../middleware/requireAuth';
 import { createArchiveRateLimit } from '../middleware/rateLimit';
 import { archiveProxies, archiveProxy, JOB_ID, onBehalfOf, parseItem, parseJob, parseMetadata, parseStatus, proxyOfCamera, refusal, type ArchiveItem, type ArchiveProxy } from '../proxy/archive';
 import { ProxyError } from '../proxy/client';
-import { CLIP_ID } from '../recordings/clipNames';
+import { clipIdFrom } from '../recordings/clipNames';
 import { RecordingError } from '../recordings/errors';
 import { getRecordings } from '../recordings/service';
 import { startedComposition } from './compose';
@@ -106,10 +106,11 @@ archiveRouter.post('/api/cameras/:id/archive', createArchiveRateLimit('create'),
     out.source = { type: 'composition', id: job };
   } else if (s.type === 'event') {
     // A plain save (SD or 4K as recorded): the file the download would serve.
-    if (typeof s.eventId !== 'string' || !CLIP_ID.test(s.eventId)) return badRequest(res, 'eventId is a recording');
+    const eventId = clipIdFrom(s.eventId);
+    if (!eventId) return badRequest(res, 'eventId is a recording');
     if (s.quality !== 'sub' && s.quality !== 'main') return badRequest(res, 'quality is sub or main');
     try {
-      const src = await getRecordings().archiveSource(cam, s.eventId, s.quality);
+      const src = await getRecordings().archiveSource(cam, eventId, s.quality);
       if (!src) return void res.status(409).json({ error: s.quality === 'main' ? 'full_quality_unavailable' : 'no_recording' });
       out.source = src;
     } catch (err) {

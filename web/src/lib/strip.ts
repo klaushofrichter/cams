@@ -257,7 +257,8 @@ export function stripSpans(cov: Coverage, win: Run, now: number, oldest: number 
   return out;
 }
 
-const ID = /^(\d{4})(\d{2})(\d{2})-(\d{2})(\d{2})(\d{2})-\d{6}$/;
+// YYYYMMDD-HHMMSS, or the date-start-end form ids had before 2026-12.
+const ID = /^(\d{4})(\d{2})(\d{2})-(\d{2})(\d{2})(\d{2})(?:-\d{6})?$/;
 export function clipStartFromId(id: string): number | null {
   const m = ID.exec(id);
   if (!m) return null;

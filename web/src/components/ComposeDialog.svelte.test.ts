@@ -4,7 +4,7 @@ import { flushSync, mount, unmount } from 'svelte';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import ComposeDialog from './ComposeDialog.svelte';
 
-const clip = { id: '20260928-140000-140020', start: '2026-09-28T14:00:00-05:00', end: '2026-09-28T14:00:20-05:00', durationSec: 20, triggers: ['person' as const], sizeSub: 1, sizeMain: 1 };
+const clip = { id: '20260928-140000', start: '2026-09-28T14:00:00-05:00', end: '2026-09-28T14:00:20-05:00', durationSec: 20, triggers: ['person' as const], sizeSub: 1, sizeMain: 1 };
 let component: Record<string, unknown> | undefined;
 let target: HTMLDivElement | undefined;
 afterEach(() => {
@@ -115,7 +115,7 @@ describe('ComposeDialog', () => {
     vi.stubGlobal('fetch', fetch);
     render();
     set4k();
-    await vi.waitFor(() => expect(fetch.mock.calls.some(([u]) => String(u).endsWith('/api/cameras/den/clips/20260928-140000-140020/full-quality'))).toBe(true));
+    await vi.waitFor(() => expect(fetch.mock.calls.some(([u]) => String(u).endsWith('/api/cameras/den/clips/20260928-140000/full-quality'))).toBe(true));
     flushSync();
     expect(q('compose-4k-unavailable')).toBeNull();
     expect(q('compose-save')!.getAttribute('href')).toMatch(/download\?quality=main/);
@@ -129,7 +129,7 @@ describe('ComposeDialog', () => {
   it('saves the original clip when nothing changes', () => {
     render();
     expect(q('compose-generate')).toBeNull();
-    expect(q('compose-save')!.getAttribute('href')).toBe('/api/cameras/den/clips/20260928-140000-140020/download?quality=sub');
+    expect(q('compose-save')!.getAttribute('href')).toBe('/api/cameras/den/clips/20260928-140000/download?quality=sub');
     expect(q('compose-length')!.textContent).toBe('Result: 20s'); // a plain save: no limit (Klaus, 2026-10-04)
   });
 
@@ -176,14 +176,14 @@ describe('ComposeDialog', () => {
   });
 
   // Klaus, 2026-10-04 (images 15 and 16): a 114 s motion clip.
-  const long = { ...clip, id: '20261004-071650-071844', start: '2026-10-04T07:16:50-05:00', end: '2026-10-04T07:18:44-05:00', durationSec: 114, triggers: ['motion' as const] };
+  const long = { ...clip, id: '20261004-071650', start: '2026-10-04T07:16:50-05:00', end: '2026-10-04T07:18:44-05:00', durationSec: 114, triggers: ['motion' as const] };
   it('saves a 114 s clip as it is (image 15), as 1m 54s everywhere, no limit', () => {
     render(vi.fn(), true, long);
     expect(target!.querySelector('.clip span')!.textContent).toMatch(/ · 1m 54s · Motion$/);
     expect(q('compose-error')).toBeNull();
     expect(q('compose-length')!.textContent).toBe('Result: 1m 54s');
     expect(q('compose-save')!.getAttribute('aria-disabled')).toBe('false');
-    expect(q('compose-save')!.getAttribute('href')).toBe('/api/cameras/den/clips/20261004-071650-071844/download?quality=sub');
+    expect(q('compose-save')!.getAttribute('href')).toBe('/api/cameras/den/clips/20261004-071650/download?quality=sub');
   });
 
   it('generates pre-roll -100, post-roll 30 of it as 44 s (image 16)', () => {
@@ -220,7 +220,7 @@ describe('ComposeDialog', () => {
 
   // Klaus, 2026-10-04: the limit only when it matters.
   describe('the limit line', () => {
-    const c103 = { ...long, id: '20261004-051643-051826', end: '2026-10-04T05:18:26-05:00', durationSec: 103 };
+    const c103 = { ...long, id: '20261004-051643', end: '2026-10-04T05:18:26-05:00', durationSec: 103 };
     it('a plain save (rolls 0, at most 600 s) shows the result alone', () => {
       render(vi.fn(), true, c103);
       expect(q('compose-length')!.textContent).toBe('Result: 1m 43s');
@@ -242,7 +242,7 @@ describe('ComposeDialog', () => {
       expect(q('compose-length')!.textContent).toBe('Result: 1m 43s · at most 2m');
     });
     it('a clip over 600 s: the limit with the rolls 0 too', () => {
-      render(vi.fn(), true, { ...long, id: '20261004-070000-071140', end: '2026-10-04T07:11:40-05:00', durationSec: 700 });
+      render(vi.fn(), true, { ...long, id: '20261004-070000', end: '2026-10-04T07:11:40-05:00', durationSec: 700 });
       expect(q('compose-length')!.textContent).toBe('Result: 5m · at most 5m'); // the preset cut
       set('compose-post', '0');
       expect(q('compose-error')!.textContent).toBe('At most 10m');
@@ -283,7 +283,7 @@ describe('ComposeDialog', () => {
   });
 
   it('says why a clip longer than a plain save can\'t be saved without a cam-proxy copy', () => {
-    render(vi.fn(), false, { ...long, id: '20261004-070000-071140', end: '2026-10-04T07:11:40-05:00', durationSec: 700 });
+    render(vi.fn(), false, { ...long, id: '20261004-070000', end: '2026-10-04T07:11:40-05:00', durationSec: 700 });
     expect(q('compose-too-long-note')!.textContent).toBe('This recording is 11m 40s. A save as it is can be at most 10m, and only a cam-proxy copy can be cut, so it can’t be saved here.');
     expect(q('compose-error')!.textContent).toBe('At most 10m');
     expect(q('compose-too-long-note')!.compareDocumentPosition(q('compose-error')!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
@@ -301,7 +301,7 @@ describe('ComposeDialog', () => {
   });
 
   it('opens a clip longer than a plain save cut at its end to 300 s, and says so', () => {
-    render(vi.fn(), true, { ...long, id: '20261004-070000-071140', end: '2026-10-04T07:11:40-05:00', durationSec: 700 });
+    render(vi.fn(), true, { ...long, id: '20261004-070000', end: '2026-10-04T07:11:40-05:00', durationSec: 700 });
     expect((q('compose-post') as HTMLInputElement).value).toBe('-400');
     expect((q('compose-post-slider') as HTMLInputElement).value).toBe('-400');
     expect(q('compose-preset-note')!.textContent).toBe('This recording is 11m 40s, longer than a save can be: the post-roll cuts it to 5m at its end.');
@@ -311,7 +311,7 @@ describe('ComposeDialog', () => {
 
   it('refuses a 4K save longer than 600 s', () => {
     vi.stubGlobal('fetch', vi.fn(async () => new Response('{"available":true}', { status: 200 })));
-    render(vi.fn(), true, { ...long, id: '20261004-070000-071140', end: '2026-10-04T07:11:40-05:00', durationSec: 700 });
+    render(vi.fn(), true, { ...long, id: '20261004-070000', end: '2026-10-04T07:11:40-05:00', durationSec: 700 });
     set4k();
     expect(q('compose-error')!.textContent).toBe('At most 10m');
     expect(q('compose-save')!.getAttribute('aria-disabled')).toBe('true');
@@ -603,8 +603,8 @@ describe('ComposeDialog', () => {
   // Klaus, 2026-09-29: every download goes through this dialog; 4K (the
   // camera's original main stream, formerly "Full") is one of its sizes.
   describe('as the only way to download (History cards)', () => {
-    const SUB = '/api/cameras/den/clips/20260928-140000-140020/download?quality=sub';
-    const MAIN = '/api/cameras/den/clips/20260928-140000-140020/download?quality=main';
+    const SUB = '/api/cameras/den/clips/20260928-140000/download?quality=sub';
+    const MAIN = '/api/cameras/den/clips/20260928-140000/download?quality=main';
     const choose = (v: string) => {
       const el = q('compose-size') as HTMLSelectElement;
       el.value = v;

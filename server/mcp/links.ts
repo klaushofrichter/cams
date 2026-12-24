@@ -2,6 +2,7 @@
 // HMAC-SHA256 with a key derived from COOKIE_SECRET, 15 minutes. A link
 // carries the token id; its use re-checks the token and runs as it.
 import { createHmac, hkdfSync, timingSafeEqual } from 'crypto';
+import { clipIdFrom } from '../recordings/clipNames';
 import type { ToolCtx } from './server';
 
 export const LINK_TTL_MS = 15 * 60_000;
@@ -41,7 +42,7 @@ export function verifyLink(s: string, now = Date.now()): LinkPayload | 'invalid'
 // The /api path a link's video comes from (the route checks everything again).
 export function mediaPath(p: LinkPayload): string | null {
   const cam = encodeURIComponent(p.cam);
-  if (p.kind === 'clip' && /^\d{8}-\d{6}-\d{6}$/.test(p.ref)) return `/api/cameras/${cam}/clips/${p.ref}/download?quality=sub`;
+  if (p.kind === 'clip' && clipIdFrom(p.ref)) return `/api/cameras/${cam}/clips/${clipIdFrom(p.ref)}/download?quality=sub`;
   if (p.kind === 'composition' && /^[A-Za-z0-9_-]{22}$/.test(p.ref)) return `/api/cameras/${cam}/compositions/${p.ref}/video?name=${cam}-clip.mp4`;
   if (p.kind === 'archive' && /^\d{1,12}$/.test(p.ref)) return `/api/archive/${cam}/items/${p.ref}/video?download=1`;
   return null;

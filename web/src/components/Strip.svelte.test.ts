@@ -61,7 +61,7 @@ describe('Strip', () => {
 
   it('a click on a drawn event goes to its start, even where the drawing is wider than the clip', () => {
     const onseek = vi.fn();
-    const short = ev('20260927-121000-121005', T + 10 * 60_000, 5); // 5 s: drawn at the 0.3 % minimum width
+    const short = ev('20260927-121000', T + 10 * 60_000, 5); // 5 s: drawn at the 0.3 % minimum width
     preferences.set({ ...PREFS, timelineZoom: 24 });
     const bar = render({ onseek, events: [short] });
     preferences.set({ ...PREFS, timelineZoom: 24 });
@@ -95,8 +95,8 @@ describe('Strip', () => {
   });
 
   it('dims filtered-out events and marks failed ones', () => {
-    const a = ev('20260927-115000-115100', T - 600_000);
-    const b = ev('20260927-120500-120600', T + 300_000);
+    const a = ev('20260927-115000', T - 600_000);
+    const b = ev('20260927-120500', T + 300_000);
     render({ events: [a, b], visibleIds: new Set([a.id]), failedIds: new Set([b.id]) });
     const segs = [...target!.querySelectorAll('[data-testid="timeline-seg"]')] as HTMLElement[];
     expect(segs.map((s) => [s.dataset.clipId, s.classList.contains('dim'), s.classList.contains('failed')])).toEqual([
@@ -136,7 +136,7 @@ describe('Strip', () => {
 
   it('a click inside a long event keeps the time under the pointer (review #13)', () => {
     const onseek = vi.fn();
-    const long = ev('20260927-115000-121000', T - 10 * 60_000, 20 * 60); // 11:50–12:10
+    const long = ev('20260927-115000', T - 10 * 60_000, 20 * 60); // 11:50–12:10
     const bar = render({ onseek, events: [long] });
     bar.dispatchEvent(new PointerEvent('pointerdown', { clientX: 350, bubbles: true }));
     bar.dispatchEvent(new PointerEvent('pointerup', { clientX: 350, bubbles: true }));

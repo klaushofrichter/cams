@@ -19,7 +19,7 @@ import { k } from './helpers/fleet';
 
 const EMAIL = 'klaus@klaushofrichter.net';
 const auth = `${SESSION_COOKIE}=${signSession(EMAIL)}`;
-const EVENT = '20260928-140000-140020';
+const EVENT = '20260928-140000';
 const SPAN = { start: Date.parse('2026-09-28T14:00:00-05:00'), end: Date.parse('2026-09-28T14:00:20-05:00') };
 const MP4 = Buffer.concat([Buffer.from([0, 0, 0, 16]), Buffer.from('ftypisom'), Buffer.alloc(200, 7)]);
 let a: FakeProxy; // den (cam1) and barn share it
@@ -107,6 +107,8 @@ describe('create (contract §2)', () => {
     const r = await send('post', '/api/cameras/den/archive', { source: { type: 'event', eventId: EVENT, quality: 'sub' } });
     expect(r.status).toBe(201);
     expect(spy).toHaveBeenCalledWith(k('den'), EVENT, 'sub');
+    await send('post', '/api/cameras/den/archive', { source: { type: 'event', eventId: `${EVENT}-140020`, quality: 'sub' } });
+    expect(spy).toHaveBeenLastCalledWith(k('den'), EVENT, 'sub'); // the old date-start-end form, the same recording
     expect(r.body.item).toMatchObject({ original: true, quality: 'sd', source: { type: 'recording', recording: 'RecS03_20260928_140000_140020_6D28808_1A2B3C.mp4', stream: 'sub' } });
     expect(a.archive.creates.at(-1)?.body).toEqual({ source: { type: 'recording', id: 'RecS03_20260928_140000_140020_6D28808_1A2B3C.mp4' } });
   });
@@ -115,7 +117,7 @@ describe('create (contract §2)', () => {
     vi.spyOn(getRecordings(), 'archiveSource').mockResolvedValueOnce(null);
     expect((await send('post', '/api/cameras/den/archive', { source: { type: 'event', eventId: EVENT, quality: 'main' } })).body).toEqual({ error: 'full_quality_unavailable' });
     vi.spyOn(getRecordings(), 'archiveSource').mockRejectedValueOnce(new RecordingError('unknown_clip', 'no such clip'));
-    expect((await send('post', '/api/cameras/den/archive', { source: { type: 'event', eventId: '20260928-150000-150020', quality: 'sub' } })).body).toEqual({ error: 'unknown_recording' });
+    expect((await send('post', '/api/cameras/den/archive', { source: { type: 'event', eventId: '20260928-150000', quality: 'sub' } })).body).toEqual({ error: 'unknown_recording' });
     vi.spyOn(getRecordings(), 'archiveSource').mockRejectedValueOnce(new Error('camera search failed'));
     expect((await send('post', '/api/cameras/den/archive', { source: { type: 'event', eventId: EVENT, quality: 'sub' } })).body).toEqual({ error: 'proxy_unavailable' });
     expect(a.archive.creates).toHaveLength(0);

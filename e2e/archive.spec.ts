@@ -17,7 +17,7 @@ test.beforeEach(async ({ context, baseURL }) => {
   await signIn(context, baseURL!);
 });
 
-const card = (page: Page, id = '-081510-') => page.locator('li', { has: page.locator(`[data-testid="event-card"][data-clip-id*="${id}"]`) });
+const card = (page: Page, id = '-081510') => page.locator('li', { has: page.locator(`[data-testid="event-card"][data-clip-id*="${id}"]`) });
 const unique = (info: TestInfo) => `e2e ${info.project.name} ${Date.now().toString(36)}${Math.floor(Math.random() * 1e4)}`;
 async function shots(page: Page, info: TestInfo, what: string) {
   if (!SHOTS) return;
