@@ -21,7 +21,18 @@ export interface TimeInfo {
 }
 export interface DstEdge { mon: number; week: number; weekday: number; minutes: number }
 
-export const CLIP_ID = /^\d{8}-\d{6}-\d{6}$/;
+// A recording's id: its camera-local date and start time, YYYYMMDD-HHMMSS. Not
+// the end: that changes when the main copy finishes after the sub copy was listed.
+export const CLIP_ID = /^\d{8}-\d{6}$/;
+// What callers may send: the id, or the date-start-end form ids had until
+// 2026-12 (old links, bookmarks, an assistant's notes), the same recording.
+export const CLIP_ID_INPUT = /^(\d{8}-\d{6})(?:-\d{6})?$/;
+
+/** A recording id from a caller, in its current form; null if it is none. */
+export function clipIdFrom(raw: unknown): string | null {
+  const m = typeof raw === 'string' ? CLIP_ID_INPUT.exec(raw) : null;
+  return m ? m[1] : null;
+}
 export const DATE = /^\d{4}-\d{2}-\d{2}$/;
 
 // YYYYMMDD… (a clip id, or a file name's date) → YYYY-MM-DD.
@@ -94,7 +105,7 @@ export function parseClipName(fullName: string): ParsedClip | null {
 }
 
 export function clipIdOf(p: ParsedClip): string {
-  return `${p.date.replaceAll('-', '')}-${p.start}-${p.end}`;
+  return `${p.date.replaceAll('-', '')}-${p.start}`;
 }
 
 export function timeInfoFromGetTime(value: unknown): TimeInfo {
@@ -193,13 +204,6 @@ function hms(s: string): string {
 
 function seconds(s: string): number {
   return Number(s.slice(0, 2)) * 3600 + Number(s.slice(2, 4)) * 60 + Number(s.slice(4, 6));
-}
-
-// A clip id's length in seconds (YYYYMMDD-HHMMSS-HHMMSS, camera-local wall
-// times; an end before the start is past midnight), as clipTimes counts it.
-export function clipSeconds(id: string): number {
-  const d = seconds(id.slice(16, 22)) - seconds(id.slice(9, 15));
-  return d < 0 ? d + 86400 : d;
 }
 
 function nextDay(date: string): string {

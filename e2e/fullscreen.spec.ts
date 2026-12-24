@@ -106,16 +106,16 @@ test('recorded fullscreen: keys and buttons step 1 s and 10 s, [ ] jump events, 
   await page.getByTestId('fs-back-10').click();
   await near(page, at);
 
-  await expect(current(page)).toHaveAttribute('data-clip-id', /-120505-/);
+  await expect(current(page)).toHaveAttribute('data-clip-id', /-120505$/);
   await page.keyboard.press('[');
-  await expect(current(page)).not.toHaveAttribute('data-clip-id', /-120505-/);
+  await expect(current(page)).not.toHaveAttribute('data-clip-id', /-120505$/);
   const prev = await current(page).getAttribute('data-clip-id');
   await page.keyboard.press(']');
-  await expect(current(page)).toHaveAttribute('data-clip-id', /-120505-/);
+  await expect(current(page)).toHaveAttribute('data-clip-id', /-120505$/);
   await page.getByTestId('fs-prev-event').click();
   await expect(current(page)).toHaveAttribute('data-clip-id', prev!);
   await page.keyboard.press('PageDown');
-  await expect(current(page)).toHaveAttribute('data-clip-id', /-120505-/);
+  await expect(current(page)).toHaveAttribute('data-clip-id', /-120505$/);
 
   // 3 s without input: the controls hide; the badge stays.
   await expect(page.getByTestId('fs-overlay')).toHaveAttribute('data-shown', 'false', { timeout: 6000 });
@@ -129,7 +129,7 @@ test('recorded fullscreen: keys and buttons step 1 s and 10 s, [ ] jump events, 
   await expect(page.getByTestId('fs-hint')).toHaveText('▶');
   await page.keyboard.press('Space');
   await expect(page.getByTestId('fs-play')).toHaveAttribute('aria-pressed', 'false');
-  await expect(current(page)).toHaveAttribute('data-clip-id', /-120505-/); // the focused ⏮ wasn't pressed
+  await expect(current(page)).toHaveAttribute('data-clip-id', /-120505$/); // the focused ⏮ wasn't pressed
   await page.getByTestId('fs-exit').click();
   await expect.poll(() => page.evaluate(() => !!document.fullscreenElement)).toBe(false);
 });
@@ -167,7 +167,7 @@ test('Tab stays in the fullscreen player, one key is one step, and the focus com
   await near(page, at + 10_000);
   await page.waitForTimeout(500);
   await near(page, at + 10_000); // not 20 s, not another event
-  await expect(current(page)).toHaveAttribute('data-clip-id', /-120505-/);
+  await expect(current(page)).toHaveAttribute('data-clip-id', /-120505$/);
   await page.getByTestId('fs-exit').click();
   await expect.poll(() => page.evaluate(() => !!document.fullscreenElement)).toBe(false);
   await expect(page.getByTestId('fullscreen')).toBeFocused();

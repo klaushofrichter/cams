@@ -192,7 +192,7 @@ async function aPersonCard(page: Page): Promise<{ date: string; minute: number; 
     expect((await page.request.post(`${HOOKS}/check-answer`, { data: { cam: 'barn', at: minute + s * 1000, summary: [{ category: 'person', subtype: 'person', score: 0.77, box }], objects: [{ mid: '/m/01g317', name: 'Person', score: 0.77, box }] } })).ok()).toBe(true);
   }
   expect((await page.request.post(`${HOOKS}/push`, { data: { cam: 'barn', type: 'clip', data: { ts: minute } } })).ok()).toBe(true);
-  const clipId = `${date.replace(/-/g, '')}-${hh}${mm}00-${hh}${mm}40`;
+  const clipId = `${date.replace(/-/g, '')}-${hh}${mm}00`;
   // cams lists it (the message is handled asynchronously).
   await expect.poll(async () => ((await (await page.request.get(`/api/cameras/barn/events?date=${date}`)).json()) as { events: { id: string }[] }).events.some((e) => e.id === clipId)).toBe(true);
   return { date, minute, clipId };

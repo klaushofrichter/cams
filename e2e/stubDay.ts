@@ -18,7 +18,7 @@ export function event(date: string, start: string, end: string, trigger: string)
   const s = chicagoMs(date, start);
   const e = chicagoMs(date, end);
   return {
-    id: `${date.replaceAll('-', '')}-${compact(start)}-${compact(end)}`, start: chicagoIso(date, start), end: chicagoIso(date, end),
+    id: `${date.replaceAll('-', '')}-${compact(start)}`, start: chicagoIso(date, start), end: chicagoIso(date, end),
     durationSec: (e - s) / 1000, triggers: [trigger], sizeSub: 1, sizeMain: 1,
   };
 }

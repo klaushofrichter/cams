@@ -14,9 +14,9 @@ import { FAKE_TOKEN, startFakeProxy, type FakeProxy } from './proxy/fakeProxy';
 import { BETA, applyFleet, cookieFor, k, restoreMode, twoAccounts } from './helpers/fleet';
 
 const auth = `${SESSION_COOKIE}=${signSession('klaus@klaushofrichter.net')}`;
-const EVENT = '20260928-140000-140020';
+const EVENT = '20260928-140000';
 const SPAN = { start: Date.parse('2026-09-28T14:00:00-05:00'), end: Date.parse('2026-09-28T14:00:20-05:00') };
-const LONG = '20261004-071650-071844'; // 114 s
+const LONG = '20261004-071650'; // 114 s
 const LONG_SPAN = { start: Date.parse('2026-10-04T07:16:50-05:00'), end: Date.parse('2026-10-04T07:18:44-05:00') };
 let fake: FakeProxy;
 
@@ -51,6 +51,9 @@ describe('compositions pass-through', () => {
     await post('den', { eventId: EVENT, preS: 0, postS: 5, size: 'sd', badge: false, timeZone: 'America/Chicago' });
     expect(fake.composeRequests.at(-1)).toMatchObject({ timeZone: 'America/Chicago' }); // the cards' clock (final review I5)
     expect(fake.requests.at(-1)?.auth).toBe(`Bearer ${FAKE_TOKEN}`);
+    // An id from before 2026-12 (date-start-end) names the same event.
+    expect((await post('den', { eventId: `${EVENT}-140020`, preS: 0, postS: 5, size: 'sd', badge: false })).status).toBe(201);
+    expect(fake.composeRequests.at(-1)).toMatchObject({ clipId: 7 });
   });
 
   // Image 16 of 2026-10-04: the dialog said 44 s, the proxy "At most 60 s":
@@ -137,7 +140,7 @@ describe('compositions pass-through', () => {
 
   it('says no_proxy, no_clip, bad job ids, and needs a signed-in user', async () => {
     expect((await post('shed', { eventId: EVENT, preS: 0, postS: 5, size: 'sd', badge: false })).body).toEqual({ error: 'no_proxy' });
-    expect((await post('den', { eventId: '20260928-090000-090010', preS: 0, postS: 5, size: 'sd', badge: false })).body).toEqual({ error: 'no_clip' });
+    expect((await post('den', { eventId: '20260928-090000', preS: 0, postS: 5, size: 'sd', badge: false })).body).toEqual({ error: 'no_clip' });
     expect((await post('den', { eventId: '../x', preS: 0, postS: 5, size: 'sd', badge: false })).status).toBe(400);
     expect((await request(createApp()).get('/api/cameras/den/compositions/..%2Fx').set('Cookie', auth)).status).toBe(400);
     expect((await request(createApp()).post('/api/cameras/den/compositions').send({})).status).toBe(401);

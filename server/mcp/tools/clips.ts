@@ -9,6 +9,7 @@ import { limits } from '../limits';
 import { linkFor } from '../links';
 import { failureOf, ok, parseTime, ToolFailure } from '../result';
 import { addTool, CAMERA, type ToolCtx } from '../server';
+import { CLIP_ID_INPUT } from '../../recordings/clipNames';
 import { TIME } from './events';
 
 const SIZE = z.enum(['sd', '360p', '720p', '1080p']);
@@ -45,7 +46,7 @@ export function registerClipTools(server: McpServer, ctx: ToolCtx): void {
     description: "Makes a short video on a camera with a cam-proxy: either a time range (start, end) or an event (eventId) with optional pre- and post-roll in seconds. At most 5 minutes (2 at 1080p). Filled from recordings, else the proxy's stills (1 per second). Waits up to 25 s; if it is still running, ask get_clip_job. Returns a link valid for 15 minutes. One clip per account at a time.",
     readOnly: false,
     input: z.object({
-      camera: CAMERA, start: TIME.optional(), end: TIME.optional(), eventId: z.string().regex(/^\d{8}-\d{6}-\d{6}$/).optional(),
+      camera: CAMERA, start: TIME.optional(), end: TIME.optional(), eventId: z.string().regex(CLIP_ID_INPUT).optional(),
       preS: z.number().int().min(-3600).max(3600).optional(), postS: z.number().int().min(-3600).max(3600).optional(), size: SIZE.optional(), badge: z.boolean().optional(),
     }).strict(),
     output: OUTPUT,

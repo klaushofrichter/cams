@@ -127,7 +127,7 @@ describe('EventList: the events at the playhead', () => {
 
   it('touches nothing for an event the list doesn’t hold', () => {
     const { props } = render();
-    props.atPlayhead = new Set(['20260926-120000-120005']);
+    props.atPlayhead = new Set(['20260926-120000']);
     flushSync();
     expect(marked()).toEqual([]);
     expect(target!.querySelector('.at-playhead')).toBeNull();

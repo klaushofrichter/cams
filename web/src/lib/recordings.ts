@@ -72,7 +72,10 @@ export function toggleFilter(f: Filter, k: FilterKind | 'all'): Filter {
   return next.length ? ALL_KINDS.filter((x) => next.includes(x)) : [...ALL_KINDS];
 }
 export const DATE = /^\d{4}-\d{2}-\d{2}$/;
-const CLIP = /^\d{8}-\d{6}-\d{6}$/;
+// A recording id is YYYYMMDD-HHMMSS (its start). A link or stored cursor from
+// before 2026-12 has the date-start-end form: the same recording.
+const CLIP = /^(\d{8}-\d{6})(?:-\d{6})?$/;
+const clipIdOf = (raw: string): string | null => CLIP.exec(raw)?.[1] ?? null;
 const CURSOR_KEY = 'cams-cursor';
 
 export const pad2 = (n: number) => String(n).padStart(2, '0');
@@ -117,7 +120,7 @@ export function parseCursor(params: URLSearchParams, today: string): { cam: stri
     cam: params.get('cam'),
     cursor: {
       date: DATE.test(date) ? date : today,
-      clipId: CLIP.test(clip) ? clip : null,
+      clipId: clipIdOf(clip),
       offsetSec: Number.isFinite(t) && t > 0 ? Math.floor(t) : 0,
       at,
       ...(at !== null && params.get('play') === '1' ? { play: true } : {}),
@@ -212,10 +215,11 @@ export function loadCursor(): { cam: string; cursor: Cursor } | null {
     if (typeof cam !== 'string' || cam.length === 0 || !c) return null;
     const { date, clipId, offsetSec } = c;
     if (typeof date !== 'string' || !DATE.test(date)) return null;
-    if (clipId !== null && (typeof clipId !== 'string' || !CLIP.test(clipId))) return null;
+    const id = typeof clipId === 'string' ? clipIdOf(clipId) : null;
+    if (clipId !== null && !id) return null;
     if (typeof offsetSec !== 'number' || !Number.isFinite(offsetSec) || offsetSec < 0) return null;
     const at = typeof c.at === 'number' && Number.isFinite(c.at) && c.at > 0 ? c.at : null;
-    return { cam, cursor: { date, clipId, offsetSec: Math.floor(offsetSec), at } };
+    return { cam, cursor: { date, clipId: id, offsetSec: Math.floor(offsetSec), at } };
   } catch {
     return null;
   }

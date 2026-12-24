@@ -8,3 +8,5 @@ published as [GitHub releases](https://github.com/klaushofrichter/cams/releases)
 
 ## [Unreleased]
 
+- Recordings keep the same link while they finish. A recording's id is now its start time only, so an open recording, a copied link and its thumbnail no longer break when the full-quality copy finishes after the preview copy. Links and bookmarks made before still work.
+

@@ -15,7 +15,7 @@ test.beforeEach(async ({ context, baseURL }) => {
 });
 
 // A card by its clip's start time (the list is newest first).
-const card = (page: Page, hhmmss: string) => page.locator(`[data-testid="event-card"][data-clip-id*="-${hhmmss}-"]`);
+const card = (page: Page, hhmmss: string) => page.locator(`[data-testid="event-card"][data-clip-id$="-${hhmmss}"]`);
 
 async function openEvents(page: Page) {
   await page.goto('/app/recordings?panel=events');
@@ -86,7 +86,7 @@ test('a motion card keeps the still 2 s into the recording', async ({ page }) =>
 test('selecting an event plays it and puts it in the URL', async ({ page }) => {
   await openEvents(page);
   await card(page, '120505').click();
-  await expect(page).toHaveURL(/clip=\d{8}-120505-120530/);
+  await expect(page).toHaveURL(/clip=\d{8}-120505(&|$)/);
   const video = page.getByTestId('clip-video');
   await expect.poll(() => video.evaluate((v: HTMLVideoElement) => v.readyState >= 2 && v.currentTime > 0.5), { timeout: 15_000 }).toBe(true);
   await expect(card(page, '120505')).toHaveAttribute('aria-current', 'true');
@@ -105,9 +105,9 @@ test('skip, pause and next/previous recording work', async ({ page }) => {
   await page.getByTestId('back-10').click();
   await expect.poll(() => video.evaluate((v: HTMLVideoElement) => v.currentTime)).toBeLessThan(before + 5);
   await page.getByTestId('next-clip').click();
-  await expect(page).toHaveURL(/clip=\d{8}-093000-093020/);
+  await expect(page).toHaveURL(/clip=\d{8}-093000(&|$)/);
   await page.getByTestId('prev-clip').click();
-  await expect(page).toHaveURL(/clip=\d{8}-081510-081535/);
+  await expect(page).toHaveURL(/clip=\d{8}-081510(&|$)/);
 });
 
 // ⏮ << < ▶ > >> ⏭ (Klaus, 2026-10-03): one-second steps beside the 10 s ones;
@@ -158,7 +158,7 @@ test('filters narrow the list and an empty filter says so', async ({ page }) => 
 test('the cursor carries back from another page and into an old History link', async ({ page }, testInfo) => {
   await openEvents(page);
   await card(page, '093000').click();
-  await expect(page).toHaveURL(/clip=\d{8}-093000-093020/);
+  await expect(page).toHaveURL(/clip=\d{8}-093000(&|$)/);
   // leave through the menu, then Back
   if (testInfo.project.name === 'phone') {
     await page.getByTestId('hamburger').click();
@@ -168,11 +168,11 @@ test('the cursor carries back from another page and into an old History link', a
   }
   await expect(page.getByTestId('page-title')).toHaveText('Settings');
   await page.goBack();
-  await expect(page.locator('[data-testid="event-card"][aria-current="true"]')).toHaveAttribute('data-clip-id', /-093000-093020$/);
+  await expect(page.locator('[data-testid="event-card"][aria-current="true"]')).toHaveAttribute('data-clip-id', /-093000$/);
   await expect(page.getByTestId('mode-badge')).toHaveAttribute('data-mode', 'rec');
   await page.goto('/app/recordings?panel=history');
-  await expect(page).toHaveURL(/\/app\/video\?.*clip=\d{8}-093000-093020/);
-  await expect(page.locator('[data-testid="event-card"][aria-current="true"]')).toHaveAttribute('data-clip-id', /-093000-093020$/);
+  await expect(page).toHaveURL(/\/app\/video\?.*clip=\d{8}-093000(&|$)/);
+  await expect(page.locator('[data-testid="event-card"][aria-current="true"]')).toHaveAttribute('data-clip-id', /-093000$/);
 });
 
 test('a deep link restores the selection after reload', async ({ page }) => {
@@ -180,16 +180,16 @@ test('a deep link restores the selection after reload', async ({ page }) => {
   await card(page, '174540').click();
   const url = page.url();
   await page.goto(url);
-  await expect(page.locator('[data-testid="event-card"][aria-current="true"]')).toHaveAttribute('data-clip-id', /-174540-174605$/);
+  await expect(page.locator('[data-testid="event-card"][aria-current="true"]')).toHaveAttribute('data-clip-id', /-174540$/);
 });
 
 test('clicking the timeline selects the recording under the click', async ({ page }) => {
   await page.goto('/app/recordings?panel=history');
-  const seg = page.locator('[data-testid="timeline-seg"][data-clip-id$="-120505-120530"]');
+  const seg = page.locator('[data-testid="timeline-seg"][data-clip-id$="-120505"]');
   await expect(seg).toBeVisible();
   const box = (await seg.boundingBox())!;
   await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
-  await expect(page).toHaveURL(/clip=\d{8}-120505-120530/);
+  await expect(page).toHaveURL(/clip=\d{8}-120505(&|$)/);
 });
 
 // iPhone, 2026-09-29: selecting a clip on the strip scrolled the page down to
@@ -197,7 +197,7 @@ test('clicking the timeline selects the recording under the click', async ({ pag
 test('on a phone, selecting a clip on the strip keeps the page where it is', async ({ page }, testInfo) => {
   test.skip(testInfo.project.name !== 'phone', 'phone layout only');
   await page.goto('/app/recordings?panel=history');
-  const seg = page.locator('[data-testid="timeline-seg"][data-clip-id$="-081510-081535"]'); // the oldest: the lowest card
+  const seg = page.locator('[data-testid="timeline-seg"][data-clip-id$="-081510"]'); // the oldest: the lowest card
   await expect(seg).toBeVisible();
   // The app may scroll its own content area rather than the window: measure
   // where the video is on the screen.
@@ -205,7 +205,7 @@ test('on a phone, selecting a clip on the strip keeps the page where it is', asy
   const before = (await video.boundingBox())!.y;
   const box = (await seg.boundingBox())!;
   await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
-  await expect(page).toHaveURL(/clip=\d{8}-081510-081535/);
+  await expect(page).toHaveURL(/clip=\d{8}-081510(&|$)/);
   await page.waitForTimeout(500);
   // The video stays on the screen (a small shift from the header's contents is fine).
   const after = (await video.boundingBox())!.y;
@@ -219,7 +219,7 @@ test('on a phone, the thumbnail brings the player into view, the rest of the car
   test.skip(testInfo.project.name !== 'phone', 'phone layout only');
   await page.goto('/app/recordings?panel=history');
   const video = page.locator('.player .box');
-  const card = page.locator('[data-testid="event-card"][data-clip-id$="-081510-081535"]');
+  const card = page.locator('[data-testid="event-card"][data-clip-id$="-081510"]');
   await card.scrollIntoViewIfNeeded();
   expect((await video.boundingBox())!.y).toBeLessThan(0); // scrolled away
   // A touch on the card's text: it lies over the card's button and lets the touch through (issue #113).
@@ -361,7 +361,7 @@ test('the header picker on Recordings switches the page and does not flip back',
   await page.getByTestId('camera-picker').selectOption('porch');
   await expect(page).toHaveURL(/[?&]cam=porch(&|$)/);
   // The strip opens the new camera on its own first recording, not Den's clip.
-  await expect(page).toHaveURL(/cam=porch.*clip=\d{8}-081510-081535/);
+  await expect(page).toHaveURL(/cam=porch.*clip=\d{8}-081510(&|$)/);
   // wait for the switched camera's own events to load (settles the effects
   // that sync the picker and the URL) and confirm the picker held.
   await expandAllHours(page);
@@ -447,7 +447,7 @@ test('clip clicks do not re-fetch the day\'s events', async ({ page }) => {
 
 test('History opens on the day\'s first recording', async ({ page }) => {
   await page.goto('/app/recordings?panel=history');
-  await expect(page).toHaveURL(/clip=\d{8}-081510-081535/);
+  await expect(page).toHaveURL(/clip=\d{8}-081510(&|$)/);
 });
 
 test('events are grouped by hour and a busy hour starts collapsed', async ({ page }) => {
@@ -473,7 +473,7 @@ test.describe('today auto-refresh', () => {
     await page.clock.runFor(61_000);
     await expect.poll(() => requests.length).toBeGreaterThan(0);
     await expect(page.getByTestId('events-updated')).not.toHaveText(first!);
-    await expect(page.locator('[data-testid="event-card"][aria-current="true"]')).toHaveAttribute('data-clip-id', /-093000-093020$/);
+    await expect(page.locator('[data-testid="event-card"][aria-current="true"]')).toHaveAttribute('data-clip-id', /-093000$/);
   });
 });
 
@@ -543,6 +543,9 @@ test('an old link with clip and t opens at that moment', async ({ page }) => {
   await page.goto(`/app/recordings?date=${date}&clip=${id}&t=3&panel=history`);
   await expect(page.locator('[data-testid="event-card"][aria-current="true"]')).toHaveAttribute('data-clip-id', id!);
   await expect(page.getByTestId('source-badge')).toHaveText('SD 10 FPS');
+  // A link from before 2026-12 carries the date-start-end id: the same recording.
+  await page.goto(`/app/recordings?date=${date}&clip=${id}-120530&t=3&panel=history`);
+  await expect(page.locator('[data-testid="event-card"][aria-current="true"]')).toHaveAttribute('data-clip-id', id!);
 });
 
 test('on a phone the strip and controls fit the width', async ({ page }, testInfo) => {
