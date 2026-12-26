@@ -8,3 +8,6 @@ published as [GitHub releases](https://github.com/klaushofrichter/cams/releases)
 
 ## [Unreleased]
 
+
+### Fixed
+- A cam-proxy with a pinned site CA: a corrected TLS name for the same address and token takes effect at once; before, the connection kept checking the old name until cams restarted. (Also the cause of an intermittent unit-test failure.)

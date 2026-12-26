@@ -102,6 +102,19 @@ describe('a site-CA proxy over HTTPS', () => {
     expect(verifiedCas([A, B])).toHaveLength(2);
   });
 
+  // The cached pinned-CA connection is per address and token: a corrected
+  // TLS name there takes effect at once. (A CI flake on PR #455: a test got
+  // an earlier test's port and its dispatcher, built for the cam3 name.)
+  it('uses a corrected TLS name at the same address at once', async () => {
+    const f = await siteProxy();
+    const rename = () => request(createApp()).put('/api/cameras/den/name').set('Cookie', auth).send({ name: 'Backyard' });
+    cams(f.url, [A], { adminToken: FAKE_ADMIN_TOKEN, tlsServername: 'cam3.test.internal' });
+    expect((await rename()).status).toBe(502); // not the proxy's name
+    cams(f.url, [A], { adminToken: FAKE_ADMIN_TOKEN }); // the same proxy, its own name
+    const r = await rename();
+    expect([r.status, r.body]).toEqual([200, { name: 'Backyard' }]);
+  });
+
   it('answers proxy info and mints a login link over the pinned channel', async () => {
     const f = await siteProxy();
     f.publicUrl = 'https://192.168.1.230:8443';
