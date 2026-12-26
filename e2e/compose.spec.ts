@@ -9,7 +9,7 @@ test.beforeEach(async ({ context, baseURL }) => {
   await signIn(context, baseURL!);
 });
 // The card's download button sits next to its play button, in the same list item.
-const download = (page: import('@playwright/test').Page, id = '-081510-') =>
+const download = (page: import('@playwright/test').Page, id = '-081510') =>
   page.locator('li', { has: page.locator(`[data-testid="event-card"][data-clip-id*="${id}"]`) }).getByTestId('event-download');
 
 test('the download button opens the dialog; SD with no roll saves the original clip', async ({ page }) => {

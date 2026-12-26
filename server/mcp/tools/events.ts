@@ -7,6 +7,7 @@ import { MAX_IMAGES, MAX_RESULT_IMAGE_BYTES, scaleJpeg } from '../images';
 import { linkFor } from '../links';
 import { ok, parseTime, ToolFailure, type Image } from '../result';
 import { addTool, CAMERA, type ToolCtx } from '../server';
+import { clipIdFrom, CLIP_ID_INPUT } from '../../recordings/clipNames';
 import { WIDTH } from './snapshot';
 import { eventsOfDay, kindsOf, toEvent, utcDate, type Card } from './common';
 
@@ -16,7 +17,6 @@ const DAY = 86_400_000;
 export const searchLimits = { deadlineMs: 40_000 };
 export const TIME = z.union([z.string().max(40), z.number().int().nonnegative()]);
 const KIND = z.enum(['person', 'vehicle', 'pet', 'motion', 'timer']);
-const CLIP_ID = /^\d{8}-\d{6}-\d{6}$/;
 
 const EVENT = z.object({
   id: z.string(), startMs: z.number(), endMs: z.number(), start: z.string(), end: z.string(), durationS: z.number(), kinds: z.array(z.string()),
@@ -85,9 +85,10 @@ export function registerEventTools(server: McpServer, ctx: ToolCtx): void {
     name: 'get_event',
     title: 'One event',
     description: "One event by its id (from list_events): its details, the objects Vision found on its analysed stills, a link to its video (15 minutes), and up to `images` pictures (default 1: the event's thumbnail, then analysed stills).",
-    input: z.object({ camera: CAMERA, eventId: z.string().regex(CLIP_ID), images: z.number().int().min(0).max(MAX_IMAGES).optional(), maxWidth: WIDTH.optional() }).strict(),
+    input: z.object({ camera: CAMERA, eventId: z.string().regex(CLIP_ID_INPUT), images: z.number().int().min(0).max(MAX_IMAGES).optional(), maxWidth: WIDTH.optional() }).strict(),
     output: z.object({ event: EVENT, stills: z.array(z.object({ ts: z.number(), kind: z.string(), objects: z.array(z.object({ category: z.string(), subtype: z.string(), score: z.number() })) })), video: LINK }),
-    run: async ({ camera, eventId, images, maxWidth }, c) => {
+    run: async ({ camera, eventId: given, images, maxWidth }, c) => {
+      const eventId = clipIdFrom(given)!; // an id from before 2026-12 names the same event
       const date = `${eventId.slice(0, 4)}-${eventId.slice(4, 6)}-${eventId.slice(6, 8)}`;
       const card = (await eventsOfDay(c, camera, date)).find((x) => x.id === eventId);
       if (!card) throw new ToolFailure('not_found', 'There is no event with that id on this camera.');

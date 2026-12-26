@@ -6,7 +6,7 @@ import { resetDayCache, type Fetch } from './dayCache';
 
 // TZ=America/Chicago. 2026-09-27 12:00 CDT.
 const NOON = Date.parse('2026-09-27T12:00:00-05:00');
-const ev = { id: '20260927-120000-120030', start: '2026-09-27T17:00:00.000Z', end: '2026-09-27T17:00:30.000Z', durationSec: 30, triggers: ['motion'], sizeSub: 1, sizeMain: 1 };
+const ev = { id: '20260927-120000', start: '2026-09-27T17:00:00.000Z', end: '2026-09-27T17:00:30.000Z', durationSec: 30, triggers: ['motion'], sizeSub: 1, sizeMain: 1 };
 const flush = () => new Promise((r) => setTimeout(r, 0));
 
 beforeEach(() => resetDayCache());

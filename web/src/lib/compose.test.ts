@@ -5,7 +5,7 @@ import { aroundPreset, aroundRanges, composedName, isAvailable, madeOf, planArou
 describe('compose helpers', () => {
   it('formats file names', () => {
     // The camera's local time, from the event id, like the original download (issue #72).
-    expect(composedName('den', '20260928-140000-140020', 'sd')).toBe('den-2026-09-28_14-00-00-composed-sd.mp4');
+    expect(composedName('den', '20260928-140000', 'sd')).toBe('den-2026-09-28_14-00-00-composed-sd.mp4');
   });
 });
 
@@ -55,9 +55,9 @@ describe('isAvailable', () => {
 
   it('is true when cams could not ask the proxy (502), false only when it says so (issue #76)', async () => {
     vi.stubGlobal('fetch', async () => new Response('{"error":"proxy_unavailable"}', { status: 502 }));
-    expect(await isAvailable('den', '20260928-140000-140020')).toBe(true);
+    expect(await isAvailable('den', '20260928-140000')).toBe(true);
     vi.stubGlobal('fetch', async () => new Response('{"available":false}', { status: 200 }));
-    expect(await isAvailable('den', '20260928-140000-140020')).toBe(false);
+    expect(await isAvailable('den', '20260928-140000')).toBe(false);
   });
 });
 

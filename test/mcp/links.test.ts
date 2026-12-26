@@ -2,7 +2,7 @@
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { setCameras } from '../../server/cameraRegistry';
 import { fileAccount } from '../../server/fleet';
-import { signLink, verifyLink } from '../../server/mcp/links';
+import { mediaPath, signLink, verifyLink } from '../../server/mcp/links';
 import { resetMcpLimits } from '../../server/mcp/limits';
 import { getMcpTokens } from '../../server/mcp/tokens';
 import { resetProxyClients } from '../../server/proxy/client';
@@ -116,5 +116,16 @@ describe('the request log', () => {
     const text = lines.join('');
     expect(text).toContain('/mcp/media/:link');
     expect(text).not.toContain(secret.split('.')[1]);
+  });
+});
+
+// Recording ids are date-start since 2026-12; a link signed with the old
+// date-start-end form still opens the same recording.
+describe('a clip link', () => {
+  const base = { v: 1 as const, tok: 'mtk_X', acc: 'acc_A', cam: 'cam1', kind: 'clip' as const, exp: Date.now() + 60_000 };
+  it('serves the recording by its date-start id, from either form', () => {
+    expect(mediaPath({ ...base, ref: '20260101-000000' })).toBe('/api/cameras/cam1/clips/20260101-000000/download?quality=sub');
+    expect(mediaPath({ ...base, ref: '20260101-000000-000010' })).toBe('/api/cameras/cam1/clips/20260101-000000/download?quality=sub');
+    expect(mediaPath({ ...base, ref: '../x' })).toBeNull();
   });
 });

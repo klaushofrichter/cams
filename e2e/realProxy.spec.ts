@@ -15,7 +15,7 @@ test.beforeEach(async ({ context, baseURL }) => {
   await signIn(context, baseURL!);
 });
 
-const card = (page: Page, hhmmss: string) => page.locator(`[data-testid="event-card"][data-clip-id*="-${hhmmss}-"]`);
+const card = (page: Page, hhmmss: string) => page.locator(`[data-testid="event-card"][data-clip-id$="-${hhmmss}"]`);
 
 test('Silo plays and saves a recording its camera refuses over HTTP', async ({ page }) => {
   await page.goto('/app/recordings?cam=silo&panel=events');

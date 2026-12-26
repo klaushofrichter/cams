@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { byStartTime, CAMERA_PATHS_MAX, isRecentDay, pickStream, RecordingsService } from '../server/recordings/service';
+import { byStartTime, CAMERA_PATHS_MAX, isRecentDay, mergeDay, pickStream, RecordingsService } from '../server/recordings/service';
+import { timeInfoFromGetTime } from '../server/recordings/clipNames';
 import type { DiskCache } from '../server/recordings/cache';
 
 // Fix round 1, item 6: TODAY_TTL must cover today AND the trailing 24h
@@ -124,5 +125,23 @@ describe('invalidateAround during a day fetch', () => {
     await Promise.all([first, second]);
     await svc.events('cam1', date); // the old answer is not cached: served by the second
     expect(searches).toBe(4);
+  });
+});
+
+// The firmware can finish an event's main copy a few seconds after the sub copy
+// (065221_065224 vs 065221_065226). Listed in between, the event must keep its id,
+// or an open dialog, a link and the cached thumbnail lose it.
+describe('mergeDay', () => {
+  const time = timeInfoFromGetTime({ Time: { timeZone: 21600 }, Dst: { enable: 0 } });
+  const sub = { name: 'RecS0A_20260925_065221_065224_0_55148080000000_100.mp4', size: 100 };
+  const main = { name: 'RecM0A_20260925_065221_065226_0_55148080000000_900.mp4', size: 900 };
+
+  it('keeps an event\'s id when its main copy ends later than the sub copy listed before it', () => {
+    const before = mergeDay([sub], [], '2026-09-25', time);
+    const after = mergeDay([sub], [main], '2026-09-25', time);
+    expect(before.events.map((e) => e.id)).toEqual(['20260925-065221']);
+    expect(after.events.map((e) => e.id)).toEqual(['20260925-065221']);
+    expect(after.events[0].end).not.toBe(before.events[0].end); // the end still follows the longer copy
+    expect(after.names.get('20260925-065221')).toEqual({ sub: sub.name, main: main.name });
   });
 });
