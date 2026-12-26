@@ -12,7 +12,7 @@ import { get } from 'svelte/store';
 import { exitPlayerFullscreen, playerFs } from '../lib/playerFullscreen';
 
 const T = Date.parse('2026-09-27T12:00:00-05:00');
-const clip: EventClip = { id: '20260927-120010-120020', start: new Date(T + 10_000).toISOString(), end: new Date(T + 20_000).toISOString(), durationSec: 10, triggers: ['motion'], sizeSub: 1, sizeMain: 1 };
+const clip: EventClip = { id: '20260927-120010', start: new Date(T + 10_000).toISOString(), end: new Date(T + 20_000).toISOString(), durationSec: 10, triggers: ['motion'], sizeSub: 1, sizeMain: 1 };
 const cov: Coverage = { clips: clipRuns([clip]), stills: [{ start: T, end: T + 30_000 }], previews: [] };
 
 // jsdom has no media: a video "plays" when the test says so.
@@ -187,7 +187,7 @@ describe('StripPlayer', () => {
   });
 
   it('a jump into the middle of another clip does not snap to its start (review #2)', async () => {
-    const b: EventClip = { ...clip, id: '20260927-120040-120100', start: new Date(T + 40_000).toISOString(), end: new Date(T + 60_000).toISOString(), durationSec: 20 };
+    const b: EventClip = { ...clip, id: '20260927-120040', start: new Date(T + 40_000).toISOString(), end: new Date(T + 60_000).toISOString(), durationSec: 20 };
     const p = render({ at: T + 12_000, coverage: { clips: clipRuns([clip, b]), stills: [], previews: [] } });
     await tick(0);
     p.at = T + 50_000; // mid b

@@ -88,7 +88,7 @@ test('a link opens at its moment in another browser: paused, or playing with pla
     await stubDay(p, date, [event(date, '10:00:00', '10:00:25', 'person'), event(date, '10:00:25', '10:00:50', 'vehicle')]);
     await p.goto(link);
     await expect(badge(p)).toHaveAttribute('data-mode', 'rec');
-    await expect(p.locator('[data-testid="event-card"][aria-current="true"]')).toHaveAttribute('data-clip-id', /-100025-100050$/);
+    await expect(p.locator('[data-testid="event-card"][aria-current="true"]')).toHaveAttribute('data-clip-id', /-100025$/);
     await expect(play(p)).toHaveAttribute('aria-pressed', String(playing));
     const t = await shown(p, date);
     if (playing) await expect.poll(() => shown(p, date), { timeout: 10_000 }).toBeGreaterThan(t);

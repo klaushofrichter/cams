@@ -12,9 +12,9 @@ const E = (id: string, start: string, end: string, triggers: EventClip['triggers
 });
 const DAY = '2026-09-25';
 const events = [
-  E('20260925-081510-081535', `${DAY}T08:15:10-05:00`, `${DAY}T08:15:35-05:00`, ['person']),
-  E('20260925-120505-120530', `${DAY}T12:05:05-05:00`, `${DAY}T12:05:30-05:00`, ['motion']),
-  E('20260925-174540-174605', `${DAY}T17:45:40-05:00`, `${DAY}T17:46:05-05:00`, ['pet']),
+  E('20260925-081510', `${DAY}T08:15:10-05:00`, `${DAY}T08:15:35-05:00`, ['person']),
+  E('20260925-120505', `${DAY}T12:05:05-05:00`, `${DAY}T12:05:30-05:00`, ['motion']),
+  E('20260925-174540', `${DAY}T17:45:40-05:00`, `${DAY}T17:46:05-05:00`, ['pet']),
 ];
 
 afterEach(() => vi.unstubAllGlobals());
@@ -82,6 +82,17 @@ describe('cursor', () => {
     });
   });
 
+  // Ids are date-start since 2026-12; a bookmark or a stored cursor with the old
+  // date-start-end form still opens that recording, under its id now.
+  it('takes a date-start clip id, and the old date-start-end form as that id', () => {
+    expect(parseCursor(new URLSearchParams(`?date=${DAY}&clip=20260925-081510&t=3`), '2026-09-26').cursor.clipId).toBe('20260925-081510');
+    expect(parseCursor(new URLSearchParams(`?date=${DAY}&clip=20260925-081510-081535`), '2026-09-26').cursor.clipId).toBe('20260925-081510');
+    saveCursor('cam1', { date: DAY, clipId: '20260925-081510', offsetSec: 0, at: null });
+    expect(loadCursor()?.cursor.clipId).toBe('20260925-081510');
+    sessionStorage.setItem('cams-cursor', JSON.stringify({ cam: 'cam1', cursor: { date: DAY, clipId: '20260925-081510-081535', offsetSec: 0 } }));
+    expect(loadCursor()?.cursor.clipId).toBe('20260925-081510');
+  });
+
   it('defaults to today and ignores malformed values', () => {
     expect(parseCursor(new URLSearchParams('?date=bad&clip=../x&t=-4'), '2026-09-26')).toEqual({
       cam: null, cursor: { date: '2026-09-26', clipId: null, offsetSec: 0, at: null },
@@ -133,7 +144,7 @@ describe('groupByHour', () => {
   // Spring forward (2026-03-08): 02:00 doesn't exist, so the 03:xx hour starts
   // two hours after midnight; its label comes from the hour, not the offset.
   it('labels the hour after spring-forward by its wall clock', () => {
-    const g = groupByHour([E('20260308-031500-031520', '2026-03-08T03:15:00-05:00', '2026-03-08T03:15:20-05:00', ['motion'])], '2026-03-08');
+    const g = groupByHour([E('20260308-031500', '2026-03-08T03:15:00-05:00', '2026-03-08T03:15:20-05:00', ['motion'])], '2026-03-08');
     expect(g.map((x) => [x.hour, x.label])).toEqual([[3, '03:00–04:00']]);
   });
 
@@ -141,8 +152,8 @@ describe('groupByHour', () => {
   it('labels the repeated fall-back hour by its wall clock', () => {
     const g = groupByHour(
       [
-        E('20261101-011500-011520', '2026-11-01T01:15:00-05:00', '2026-11-01T01:15:20-05:00', ['motion']),
-        E('20261101-011500-011520b', '2026-11-01T01:15:00-06:00', '2026-11-01T01:15:20-06:00', ['motion']),
+        E('20261101-011500', '2026-11-01T01:15:00-05:00', '2026-11-01T01:15:20-05:00', ['motion']),
+        E('20261101-011500b', '2026-11-01T01:15:00-06:00', '2026-11-01T01:15:20-06:00', ['motion']),
       ],
       '2026-11-01',
     );
@@ -160,10 +171,10 @@ describe('groupByHour', () => {
 
   it('lists an hour’s events newest first', () => {
     const two = [
-      E('20260925-140010-140020', `${DAY}T14:00:10-05:00`, `${DAY}T14:00:20-05:00`, ['motion']),
-      E('20260925-145000-145010', `${DAY}T14:50:00-05:00`, `${DAY}T14:50:10-05:00`, ['person']),
+      E('20260925-140010', `${DAY}T14:00:10-05:00`, `${DAY}T14:00:20-05:00`, ['motion']),
+      E('20260925-145000', `${DAY}T14:50:00-05:00`, `${DAY}T14:50:10-05:00`, ['person']),
     ];
-    expect(groupByHour(two, DAY)[0].events.map((e) => e.id)).toEqual(['20260925-145000-145010', '20260925-140010-140020']);
+    expect(groupByHour(two, DAY)[0].events.map((e) => e.id)).toEqual(['20260925-145000', '20260925-140010']);
   });
 
   it('keeps a busy hour together', () => {
@@ -178,16 +189,16 @@ describe('groupByHour', () => {
 
 describe('the strip position in the URL', () => {
   it('reads at, and old links without it', () => {
-    const p = parseCursor(new URLSearchParams('cam=den&date=2026-09-27&at=1790552160000&clip=20260927-120505-120530'), '2026-09-27');
+    const p = parseCursor(new URLSearchParams('cam=den&date=2026-09-27&at=1790552160000&clip=20260927-120505'), '2026-09-27');
     expect(p.cursor.at).toBe(1790552160000);
-    const old = parseCursor(new URLSearchParams('cam=den&date=2026-09-27&clip=20260927-120505-120530&t=7'), '2026-09-27');
-    expect(old.cursor).toEqual({ date: '2026-09-27', clipId: '20260927-120505-120530', offsetSec: 7, at: null });
+    const old = parseCursor(new URLSearchParams('cam=den&date=2026-09-27&clip=20260927-120505&t=7'), '2026-09-27');
+    expect(old.cursor).toEqual({ date: '2026-09-27', clipId: '20260927-120505', offsetSec: 7, at: null });
   });
 
   // Shareable links (Klaus, 2026-11-05): epoch seconds, to the second.
   it('writes at in epoch seconds and the clip under the playhead, no t', () => {
-    const s = cursorSearch('den', { date: '2026-09-27', clipId: '20260927-120505-120530', offsetSec: 0, at: 1790552160999 });
-    expect(s).toBe('?cam=den&date=2026-09-27&at=1790552160&clip=20260927-120505-120530');
+    const s = cursorSearch('den', { date: '2026-09-27', clipId: '20260927-120505', offsetSec: 0, at: 1790552160999 });
+    expect(s).toBe('?cam=den&date=2026-09-27&at=1790552160&clip=20260927-120505');
   });
 
   it('reads at in epoch seconds, and the old ms form', () => {

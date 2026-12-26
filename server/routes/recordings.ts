@@ -7,7 +7,7 @@ import { getAiEventStore } from '../proxy/aiEvents';
 import { attachAiEvents } from '../recordings/detection';
 import { pipeline } from 'stream/promises';
 import { formatSeconds, PLAIN_MAX_S } from '../clipLimits';
-import { clipDate, clipSeconds, CLIP_ID, isRealDate, isRealMonth } from '../recordings/clipNames';
+import { clipDate, clipIdFrom, isRealDate, isRealMonth } from '../recordings/clipNames';
 import { getRecordings } from '../recordings/service';
 import { RecordingError } from '../recordings/errors';
 import { extent } from '../recordings/extent';
@@ -29,8 +29,9 @@ function fail(err: unknown, cameraId: CamKey, res: Response, next: NextFunction)
 }
 
 function clip(req: Request, res: Response): string | undefined {
-  const id = String(req.params.clipId);
-  if (!CLIP_ID.test(id) || !isRealDate(clipDate(id))) {
+  // The old date-start-end form (links made before 2026-12) is the same recording.
+  const id = clipIdFrom(String(req.params.clipId));
+  if (!id || !isRealDate(clipDate(id))) {
     res.status(400).json({ error: 'bad_request' });
     return undefined;
   }
@@ -143,7 +144,13 @@ recordingsRouter.get('/api/cameras/:id/clips/:clipId/download', async (req, res,
   const quality = q === 'main' ? 'main' : 'sub';
   // A plain save is up to PLAIN_MAX_S (Klaus, 2026-10-04); the Save dialog
   // offers no longer one, so this only answers a hand-made link.
-  if (clipSeconds(clipId) > PLAIN_MAX_S) return void res.status(400).json({ error: 'too_long', detail: `At most ${formatSeconds(PLAIN_MAX_S)}` });
+  let seconds: number | null;
+  try {
+    seconds = await getRecordings().clipSecondsOf(id, clipId);
+  } catch (err) {
+    return void fail(err, id, res, next);
+  }
+  if (seconds !== null && seconds > PLAIN_MAX_S) return void res.status(400).json({ error: 'too_long', detail: `At most ${formatSeconds(PLAIN_MAX_S)}` });
   // Registered before openDownload() is called, so an abort mid-acquire (a
   // camera slot still queued) or mid-transfer both cancel cleanly rather
   // than leaking the slot or crashing on an unhandled stream error.

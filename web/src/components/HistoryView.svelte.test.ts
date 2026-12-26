@@ -9,9 +9,9 @@ import { ALL_KINDS, type Filter } from '../lib/recordings';
 
 // TZ=America/Chicago; the clock is 2026-09-27 20:00 CDT.
 const NOW = Date.parse('2026-09-27T20:00:00-05:00');
-const E1 = { id: '20260927-081510-081535', start: '2026-09-27T13:15:10.000Z', end: '2026-09-27T13:15:35.000Z', durationSec: 25, triggers: ['person'], sizeSub: 1, sizeMain: 1 };
-const E2 = { id: '20260927-093000-093020', start: '2026-09-27T14:30:00.000Z', end: '2026-09-27T14:30:20.000Z', durationSec: 20, triggers: ['motion'], sizeSub: 1, sizeMain: 1 };
-const E3 = { id: '20260927-120000-120030', start: '2026-09-27T17:00:00.000Z', end: '2026-09-27T17:00:30.000Z', durationSec: 30, triggers: ['person'], sizeSub: 1, sizeMain: 1 };
+const E1 = { id: '20260927-081510', start: '2026-09-27T13:15:10.000Z', end: '2026-09-27T13:15:35.000Z', durationSec: 25, triggers: ['person'], sizeSub: 1, sizeMain: 1 };
+const E2 = { id: '20260927-093000', start: '2026-09-27T14:30:00.000Z', end: '2026-09-27T14:30:20.000Z', durationSec: 20, triggers: ['motion'], sizeSub: 1, sizeMain: 1 };
+const E3 = { id: '20260927-120000', start: '2026-09-27T17:00:00.000Z', end: '2026-09-27T17:00:30.000Z', durationSec: 30, triggers: ['person'], sizeSub: 1, sizeMain: 1 };
 const requested: string[] = [];
 let component: Record<string, unknown> | undefined;
 let target: HTMLDivElement | undefined;
@@ -198,7 +198,7 @@ describe('the events at the playhead', () => {
   });
 
   it('reports all of an overlap, and an event the filter hides', async () => {
-    const overlap = { ...E2, id: '20260927-093010-093030', start: '2026-09-27T14:30:10.000Z', end: '2026-09-27T14:30:30.000Z' };
+    const overlap = { ...E2, id: '20260927-093010', start: '2026-09-27T14:30:10.000Z', end: '2026-09-27T14:30:30.000Z' };
     vi.stubGlobal('fetch', async (url: string) => {
       if (url.includes('/extent')) return new Response(JSON.stringify({ oldest: null }), { status: 200 });
       const body = url.includes('/events?date=2026-09-27') ? { events: [E2, overlap], downloads: 'ok' } : url.includes('/events?') ? { events: [], downloads: 'ok' } : [];
@@ -218,7 +218,7 @@ describe('the events at the playhead', () => {
   });
 
   it('reports none while live, even with a clip reaching past now', async () => {
-    const running = { ...E3, id: '20260927-195900-200100', start: new Date(NOW - 60_000).toISOString(), end: new Date(NOW + 60_000).toISOString() };
+    const running = { ...E3, id: '20260927-195900', start: new Date(NOW - 60_000).toISOString(), end: new Date(NOW + 60_000).toISOString() };
     vi.stubGlobal('fetch', async (url: string) => {
       if (url.includes('/extent')) return new Response(JSON.stringify({ oldest: null }), { status: 200 });
       const body = url.includes('/events?date=2026-09-27') ? { events: [running], downloads: 'ok' } : url.includes('/events?') ? { events: [], downloads: 'ok' } : [];
@@ -285,7 +285,7 @@ describe('the live end (glue, spec 2026-09-28)', () => {
   // One Video page (spec 2026-10-04): a recording after now (a camera clock
   // ahead) stays browseable; only the strip's right end is live.
   it('a click on a recording after now plays it instead of going live', async () => {
-    const AHEAD = { id: '20260927-201000-201030', start: new Date(NOW + 600_000).toISOString(), end: new Date(NOW + 630_000).toISOString(), durationSec: 30, triggers: ['motion'], sizeSub: 1, sizeMain: 1 };
+    const AHEAD = { id: '20260927-201000', start: new Date(NOW + 600_000).toISOString(), end: new Date(NOW + 630_000).toISOString(), durationSec: 30, triggers: ['motion'], sizeSub: 1, sizeMain: 1 };
     vi.stubGlobal('fetch', async (url: string) => {
       if (url.includes('/extent')) return new Response(JSON.stringify({ oldest: Date.parse(E1.start) }), { status: 200 });
       const body = url.includes('/events?date=2026-09-27') ? { events: [E1, E2, E3, AHEAD], downloads: 'ok' } : url.includes('/events?') ? { events: [], downloads: 'ok' } : [];

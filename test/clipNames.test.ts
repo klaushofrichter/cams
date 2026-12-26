@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  clipIdFrom,
   clipIdOf,
   clipTimes,
   CLIP_ID,
@@ -101,14 +102,21 @@ describe('parseClipName', () => {
 });
 
 describe('clip ids', () => {
-  it('derive from camera-local date and times', () => {
-    expect(clipIdOf(parseClipName(SUB)!)).toBe('20260925-125653-125718');
-    expect(CLIP_ID.test('20260925-125653-125718')).toBe(true);
+  // The start alone: the end changes when the main copy finishes after the sub
+  // copy was listed, and an id that changes breaks open dialogs and links.
+  it('derive from the camera-local date and start time only', () => {
+    expect(clipIdOf(parseClipName(SUB)!)).toBe('20260925-125653');
+    expect(CLIP_ID.test('20260925-125653')).toBe(true);
   });
 
-  it.each(['../etc', '20260925-125653', '20260925-125653-125718/..', '2026-09-25-125653-125718', '20260925%2F125653-125718'])(
+  it('still take the old date-start-end form, as the same recording', () => {
+    expect(clipIdFrom('20260925-125653')).toBe('20260925-125653');
+    expect(clipIdFrom('20260925-125653-125718')).toBe('20260925-125653');
+  });
+
+  it.each(['../etc', '20260925-1256', '20260925-125653-1257', '20260925-125653-125718/..', '2026-09-25-125653-125718', '20260925%2F125653-125718', 20260925, undefined])(
     'rejects %j',
-    (id) => expect(CLIP_ID.test(id)).toBe(false),
+    (id) => expect(clipIdFrom(id)).toBeNull(),
   );
 });
 

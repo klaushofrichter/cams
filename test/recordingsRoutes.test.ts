@@ -107,7 +107,7 @@ describe('recordings API', () => {
     expect(res.status).toBe(200);
     expect(res.body.events).toHaveLength(1);
     const [e] = res.body.events;
-    expect(e.id).toMatch(/^\d{8}-065221-065226$/);
+    expect(e.id).toMatch(/^\d{8}-065221$/);
     expect(e.durationSec).toBe(5);
     expect(e.sizeSub).toBeGreaterThan(0);
     expect(e.sizeMain).toBeGreaterThan(0);
@@ -260,7 +260,7 @@ describe('recordings API', () => {
     expect(res.status).toBe(200);
     expect(res.body.events.map((e: { triggers: string[] }) => e.triggers)).toEqual([['person'], ['vehicle'], ['motion'], ['pet']]);
     const e = res.body.events[0];
-    expect(e.id).toMatch(/^\d{8}-081510-081535$/);
+    expect(e.id).toMatch(/^\d{8}-081510$/);
     expect(e.start).toMatch(new RegExp(`^${today()}T08:15:10-0[56]:00$`));
     expect(e.durationSec).toBe(25);
     expect(e.sizeSub).toBeGreaterThan(0);
@@ -301,6 +301,18 @@ describe('recordings API', () => {
     const res = await request(createApp()).get('/api/cameras/cam1/clips/20261340-000000-000000/video').set('Cookie', auth);
     expect(res.status).toBe(400);
     expect(res.body).toEqual({ error: 'bad_request' });
+  });
+
+  // Ids are date-start; links and bookmarks made with the old date-start-end
+  // form still open the same recording.
+  it('serves a recording by its date-start id and by the old date-start-end form', async () => {
+    const e = await firstClip();
+    expect(e.id).toMatch(/^\d{8}-\d{6}$/);
+    const old = `${e.id}-${String(e.end).slice(11, 19).replaceAll(':', '')}`;
+    const app = createApp();
+    expect((await request(app).get(`/api/cameras/cam1/clips/${e.id}/video`).set('Cookie', auth)).status).toBe(200);
+    expect((await request(app).get(`/api/cameras/cam1/clips/${old}/video`).set('Cookie', auth)).status).toBe(200);
+    expect(state.downloads).toBe(1); // the same cached recording, not a second one
   });
 
   // Review focus 1: a well-formed id that this camera never listed is unknown.

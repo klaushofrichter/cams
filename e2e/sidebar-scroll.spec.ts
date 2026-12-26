@@ -26,7 +26,7 @@ async function longDay(page: Page) {
       const m = (i % 3) * 15;
       const t = `${pad(h)}${pad(m)}`;
       return {
-        id: `${ymd}-${t}00-${t}20`, start: chicagoIso(date, `${pad(h)}:${pad(m)}:00`), end: chicagoIso(date, `${pad(h)}:${pad(m)}:20`),
+        id: `${ymd}-${t}00`, start: chicagoIso(date, `${pad(h)}:${pad(m)}:00`), end: chicagoIso(date, `${pad(h)}:${pad(m)}:20`),
         durationSec: 20, triggers: kinds[i % 4], sizeSub: 1, sizeMain: 1,
       };
     });

@@ -175,7 +175,7 @@ type DayFile = { name: string; size: number };
 
 // One day's events from its sub and main stream files (camera paths or bare
 // names), with each event's file names.
-function mergeDay(sub: DayFile[], main: DayFile[], date: string, time: TimeInfo): Pick<DayEntry, 'events' | 'names'> {
+export function mergeDay(sub: DayFile[], main: DayFile[], date: string, time: TimeInfo): Pick<DayEntry, 'events' | 'names'> {
   // Keyed by start time: the firmware can end an event's main-stream copy
   // a few seconds after its sub-stream copy (065221_065224 vs
   // 065221_065226), so both halves of one event share only the start.
@@ -510,6 +510,13 @@ export class RecordingsService {
   downloadsState(cameraId: CamKey): DownloadsState {
     if (proxyActive(cameraId)) return this.proxyRecordingsFailed.get(cameraId) ? 'proxy' : 'proxy-recordings';
     return this.breakerOpen(cameraId) ? 'unavailable' : 'ok';
+  }
+
+  // A recording's length in seconds, from the day's list (the id holds only its
+  // start). null for one the camera never listed.
+  async clipSecondsOf(cameraId: CamKey, clipId: string): Promise<number | null> {
+    const span = await this.eventSpan(cameraId, clipId);
+    return span && Math.round((span.end - span.start) / 1000);
   }
 
   // The event's start, end and triggers, from the day's list.

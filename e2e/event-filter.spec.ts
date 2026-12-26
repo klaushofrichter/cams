@@ -79,7 +79,7 @@ test('an old link’s filter= is ignored: the saved filter shows, and the URL dr
   await page.goto('/app/recordings?panel=history&cam=cam1&filter=person');
   await expect.poll(() => eventCount(page)).toBe(1);
   await expandAllHours(page);
-  await expect(page.getByTestId('event-card')).toHaveAttribute('data-clip-id', /-174540-/);
+  await expect(page.getByTestId('event-card')).toHaveAttribute('data-clip-id', /-174540$/);
   await expectChips(page, side(page), ['pet']);
   await expect(page).not.toHaveURL(/filter=/);
   // with a date and a time too (nothing else rewrites that URL at once)

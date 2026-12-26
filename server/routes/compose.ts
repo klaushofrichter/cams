@@ -3,7 +3,7 @@ import { pipeline } from 'stream/promises';
 import { aroundLength, generateMaxS, resultLength, ROLL_LIMIT_S } from '../clipLimits';
 import { logger } from '../logger';
 import { getProxyClient, proxyPath, type ProxyClient } from '../proxy/client';
-import { CLIP_ID as EVENT, offsetAt, offsetStamp, zoneStamp, type TimeInfo } from '../recordings/clipNames';
+import { clipIdFrom, offsetAt, offsetStamp, zoneStamp, type TimeInfo } from '../recordings/clipNames';
 import { getRecordings } from '../recordings/service';
 import { badRequest, knownCamera, passUnsatisfiable, proxyAnswerText, proxyFailed, proxyTarget, upstreamHeader, viewerGone } from './common';
 import type { Principal } from '../middleware/requireAuth';
@@ -74,7 +74,8 @@ composeRouter.post('/api/cameras/:id/compositions', async (req, res) => {
   if (!t) return;
   const b = (req.body ?? {}) as { eventId?: unknown; at?: unknown; preS?: unknown; postS?: unknown; size?: unknown; badge?: unknown; timeZone?: unknown; dryRun?: unknown };
   if (b.at !== undefined) return void (await around(t, b, res, whoOf(res)));
-  if (typeof b.eventId !== 'string' || !EVENT.test(b.eventId)) return badRequest(res, 'eventId is required');
+  const eventId = clipIdFrom(b.eventId);
+  if (!eventId) return badRequest(res, 'eventId is required');
   // Every field checked before the lookup, as around a second; the length
   // with the event's own below.
   const shape = fieldsOk(b);
@@ -82,7 +83,7 @@ composeRouter.post('/api/cameras/:id/compositions', async (req, res) => {
   try {
     let clip: { id: number; event: { start: number; end: number } } | null;
     try {
-      clip = await getRecordings().proxyClipOf(t.id, b.eventId);
+      clip = await getRecordings().proxyClipOf(t.id, eventId);
     } catch (err) {
       return void lookupFailed(t.id, err, res);
     }
@@ -181,8 +182,8 @@ function lookupFailed(id: CamKey, err: unknown, res: Response) {
 composeRouter.get('/api/cameras/:id/compositions/available', async (req, res) => {
   const id = knownCamera(req, res);
   if (!id) return;
-  const eventId = typeof req.query.eventId === 'string' ? req.query.eventId : '';
-  if (!EVENT.test(eventId)) return badRequest(res, 'eventId is required');
+  const eventId = clipIdFrom(req.query.eventId);
+  if (!eventId) return badRequest(res, 'eventId is required');
   if (!getProxyClient(id)) return void res.json({ available: false });
   try {
     res.json({ available: !!(await getRecordings().proxyClipOf(id, eventId)) });

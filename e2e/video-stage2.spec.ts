@@ -22,7 +22,7 @@ async function longDay(page: Page) {
       const h = Math.floor(i / 3);
       const m = (i % 3) * 20;
       const t = `${pad(h)}${pad(m)}`;
-      return { id: `${ymd}-${t}00-${t}20`, start: chicagoIso(date, `${pad(h)}:${pad(m)}:00`), end: chicagoIso(date, `${pad(h)}:${pad(m)}:20`), durationSec: 20, triggers: ['motion'], sizeSub: 1, sizeMain: 1 };
+      return { id: `${ymd}-${t}00`, start: chicagoIso(date, `${pad(h)}:${pad(m)}:00`), end: chicagoIso(date, `${pad(h)}:${pad(m)}:20`), durationSec: 20, triggers: ['motion'], sizeSub: 1, sizeMain: 1 };
     });
     await route.fulfill({ json: { date, events, downloads: 'ok' } });
   });
@@ -52,7 +52,7 @@ test('a landing collapses far hours; dragging does not; a day pick does; hand to
   // Hand toggles, then a landing (a card): they stay; the card's hour opens.
   await hourToggle(page, 22).click(); // open a far hour
   await hourToggle(page, 17).click(); // close a near one
-  await page.locator('[data-testid="event-card"][data-clip-id$="-220000-220020"]').click();
+  await page.locator('[data-testid="event-card"][data-clip-id$="-220000"]').click();
   await expect(page.getByTestId('mode-badge')).toHaveAttribute('data-mode', 'rec');
   await expect.poll(() => openHours(page)).toEqual(range(15, 23).filter((h) => h !== 17)); // 15:00–16:00 ends exactly 6 h before 22:00
 
@@ -92,5 +92,5 @@ test('thumbnails load near the screen only, more as the list scrolls', async ({ 
   await list.evaluate((el) => el.scrollTo(0, el.scrollHeight));
   await expect.poll(() => thumbs.size).toBeGreaterThan(first);
   // Only the open hours' cards were ever asked for.
-  for (const u of thumbs) expect(Number(/-(\d{2})\d{4}-\d{6}\/thumb/.exec(u)![1])).toBeGreaterThanOrEqual(6);
+  for (const u of thumbs) expect(Number(/-(\d{2})\d{4}\/thumb/.exec(u)![1])).toBeGreaterThanOrEqual(6);
 });
