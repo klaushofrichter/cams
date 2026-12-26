@@ -9,7 +9,7 @@ import { addVerifiedCa, trustEvents, verifiedCas } from './store';
 // stops verifying (a rotation within the pinned list, §10.7).
 
 const inflight = new Map<string, Promise<string[]>>();
-const dispatchers = new Map<string, { cas: string; dispatcher: Dispatcher }>();
+const dispatchers = new Map<string, { cas: string; dispatcher: Dispatcher }>(); // cas: TLS name + CAs it was built for
 const refetch = new Set<string>();
 
 export function ensureGroupCa(g: ProxyGroup, o: { force?: boolean } = {}): Promise<string[]> {
@@ -48,7 +48,9 @@ export async function groupDispatcher(g: ProxyGroup): Promise<Dispatcher | undef
   if (!g.pins || !g.url.startsWith('https:')) return undefined;
   const force = refetch.delete(g.key);
   const cas = await ensureGroupCa(g, { force });
-  const key = cas.join('');
+  // The TLS name too: the group key is address + token only, so a corrected
+  // name must not keep the old dispatcher.
+  const key = `${g.tlsServername ?? ''}\u0000${cas.join('')}`;
   const hit = dispatchers.get(g.key);
   if (hit?.cas === key) return hit.dispatcher;
   void hit?.dispatcher.close().catch(() => undefined);
